@@ -1,0 +1,449 @@
+import type { CSSProperties, SlotsType } from 'vue'
+import type {
+  DataTableInst,
+  DataTableSlots,
+  MainTableRef,
+  RowKey
+} from './interface'
+import { off, on } from 'evtd'
+import { createId } from 'seemly'
+import {
+  computed,
+  defineComponent,
+  h,
+  onMounted,
+  onUnmounted,
+  provide,
+  ref,
+  toRef,
+  Transition,
+  watchEffect
+} from 'vue'
+import { BaseLoading } from '../../_internal'
+import { useTheme } from '../../_mixins'
+import { call, resolveSlot, warnOnce } from '../../_utils'
+import { namespace } from '../../_utils/cssr'
+import { dataTableDark, dataTableLight } from '../styles'
+import { useAutoVirtualScroll } from './composables/use-auto-virtual-scroll'
+import { useCheck } from './composables/use-check'
+import { useExpand } from './composables/use-expand'
+import { useGroupHeader } from './composables/use-group-header'
+import { useResizable } from './composables/use-resizable'
+import { useScroll } from './composables/use-scroll'
+import { useScrollX } from './composables/use-scroll-x'
+import { useTableData } from './composables/use-table-data'
+import { useTableEdit } from './composables/use-table-edit'
+import { useTableSummary } from './composables/use-table-summary'
+import { dataTableInjectionKey, dataTableProps } from './interface'
+import MainTable from './MainTable'
+import style from './styles/index.cssr'
+import { useVirtualColumnLayout } from './virtualization/vue/use-virtual-column-layout'
+
+export default defineComponent({
+  name: 'DataTable',
+  alias: ['AdvancedTable'],
+  props: dataTableProps,
+  slots: Object as SlotsType<DataTableSlots>,
+  setup(props, { slots }) {
+    if (__DEV__) {
+      watchEffect(() => {
+        if (props.onCheckedRowKeysChange !== undefined) {
+          warnOnce(
+            'data-table',
+            '`on-checked-row-keys-change` is deprecated, please use `on-update:checked-row-keys` instead.'
+          )
+        }
+      })
+    }
+
+    const mergedBorderedRef = computed(() => props.bordered ?? true)
+    const mergedClsPrefixRef = computed(() => namespace)
+    const themeRef = useTheme(
+      '-data-table',
+      style,
+      computed(() => (props.dark ? dataTableDark : dataTableLight)),
+      props
+    )
+    const bodyWidthRef = ref<number | null>(null)
+    const mainTableInstRef = ref<MainTableRef | null>(null)
+    const { getResizableWidth, clearResizableWidth, doUpdateResizableWidth }
+      = useResizable(() => new Set(props.showLine))
+    const {
+      rowsRef,
+      colsRef,
+      hasEllipsisRef,
+      leftFixedColumnsRef: effectiveLeftFixedColumnsRef,
+      rightFixedColumnsRef: effectiveRightFixedColumnsRef
+    } = useGroupHeader(props, getResizableWidth)
+    const virtualColumnLayoutRef = useVirtualColumnLayout(colsRef)
+    const { mergedScrollXRef } = useScrollX(colsRef)
+
+    const {
+      treeMateRef,
+      mergedCurrentPageRef,
+      paginatedDataRef,
+      rawPaginatedDataRef,
+      selectionColumnRef,
+      hoverKeyRef,
+      childTriggerColIndexRef,
+      onUnstableColumnResize
+    } = useTableData(props)
+
+    const mergedEmptyRef = computed(() => paginatedDataRef.value.length === 0)
+    const summaryRef = toRef(props, 'summary')
+    const summaryRowsRef = useTableSummary({
+      paginatedDataRef,
+      rawPaginatedDataRef,
+      summaryRef
+    })
+
+    /**
+     * 触发表格数据更新事件，由外部受控更新数据顺序。
+     *
+     * @param data - 更新后的表格数据
+     */
+    function doUpdateData(data: typeof props.data): void {
+      if (props['onUpdate:data'])
+        call(props['onUpdate:data'], data)
+      if (props.onUpdateData)
+        call(props.onUpdateData, data)
+    }
+
+    const {
+      doCheckAll,
+      doUncheckAll,
+      doCheck,
+      doUncheck,
+      headerCheckboxDisabledRef,
+      someRowsCheckedRef,
+      allRowsCheckedRef,
+      mergedCheckedRowKeySetRef,
+      mergedInderminateRowKeySetRef
+    } = useCheck(props, {
+      selectionColumnRef,
+      treeMateRef,
+      paginatedDataRef
+    })
+    const {
+      stickyExpandedRowsRef,
+      mergedExpandedRowKeysRef,
+      renderExpandRef,
+      expandableRef,
+      doUpdateExpandedRowKeys
+    } = useExpand(props, treeMateRef)
+    const {
+      editingRef,
+      editModeRef,
+      isEditingCell,
+      isRowEditing,
+      startCellEdit,
+      startRowEdit,
+      cancelEdit,
+      registerFocusEl
+    } = useTableEdit(props)
+
+    // 点击表格外部取消编辑（用 evtd clickoutside，避免 document click 时序问题）
+    const selfElRef = ref<HTMLElement | null>(null)
+    function handleClickOutside(): void {
+      cancelEdit()
+    }
+    // 点击数据区空白（minHeight 撑出的 scrollbar 容器区域）时取消编辑
+    function handleBlankClick(e: MouseEvent): void {
+      if (!props.editable)
+        return
+      const target = e.target as HTMLElement | null
+      if (!target)
+        return
+      // 空白区域的 target 是 scrollbar 容器或内容本身，而非其中的数据单元格
+      if (
+        target.classList.contains(`${namespace}-scrollbar-container`)
+        || target.classList.contains(`${namespace}-scrollbar-content`)
+      ) {
+        cancelEdit()
+      }
+    }
+    onMounted(() => {
+      if (selfElRef.value) {
+        on('clickoutside', selfElRef.value, handleClickOutside)
+      }
+    })
+    onUnmounted(() => {
+      if (selfElRef.value) {
+        off('clickoutside', selfElRef.value, handleClickOutside)
+      }
+    })
+    const { virtualScrollRef, virtualScrollXRef } = useAutoVirtualScroll(
+      props,
+      treeMateRef,
+      colsRef
+    )
+    const maxHeightRef = toRef(props, 'maxHeight')
+    const mergedTableLayoutRef = computed(() => {
+      // Layout
+      // virtual |descrete header | ellpisis => fixed
+      //    = virtual | maxHeight | ellpisis => fixed
+      if (
+        virtualScrollRef.value
+        || props.flexHeight
+        || props.maxHeight !== undefined
+        || hasEllipsisRef.value
+        // 编辑模式切换单元格 UI（div/input）需要稳定列宽，避免列宽重算抖动
+        || props.editable
+      ) {
+        return 'fixed'
+      }
+      return props.tableLayout
+    })
+    const {
+      handleTableBodyScroll,
+      handleTableHeaderScroll,
+      syncScrollState,
+      setHeaderScrollLeft,
+      leftActiveFixedColKeyRef,
+      leftActiveFixedChildrenColKeysRef,
+      rightActiveFixedColKeyRef,
+      rightActiveFixedChildrenColKeysRef,
+      leftFixedColumnsRef,
+      rightFixedColumnsRef,
+      fixedColumnLeftMapRef,
+      fixedColumnRightMapRef,
+      xScrollableRef,
+      explicitlyScrollableRef,
+      bodyVerticalScrollAtBottomRef
+    } = useScroll(props, {
+      bodyWidthRef,
+      mainTableInstRef,
+      mergedCurrentPageRef,
+      maxHeightRef,
+      mergedTableLayoutRef,
+      scrollXRef: mergedScrollXRef,
+      getResizableWidth,
+      leftFixedColumnsRef: effectiveLeftFixedColumnsRef,
+      rightFixedColumnsRef: effectiveRightFixedColumnsRef
+    })
+    // showLine 列标识集合，供 resize 拦截与延伸线渲染复用
+    const showLineKeysSetRef = computed(() => new Set(props.showLine))
+    const mergedBottomBorderedRef = computed(() => {
+      const { bottomBordered, flexHeight, maxHeight, minHeight, summaryFixed }
+        = props
+      if (bottomBordered !== undefined)
+        return bottomBordered
+      // 存在边界高度或固定汇总时，最后一行边框动态跟随纵向滚动到底状态：
+      // 未到底保留边框，滚到底(最后一行为表末尾)时去掉避免与底部/summary 重叠
+      if (mergedBorderedRef.value) {
+        const hasBoundedHeight
+          = flexHeight
+            || maxHeight !== undefined
+            || minHeight !== undefined
+            || summaryFixed
+        return hasBoundedHeight && !bodyVerticalScrollAtBottomRef.value
+      }
+      return true
+    })
+    provide(dataTableInjectionKey, {
+      xScrollableRef,
+      explicitlyScrollableRef,
+      props,
+      treeMateRef,
+      renderExpandIconRef: toRef(props, 'renderExpandIcon'),
+      loadingKeySetRef: ref(new Set<RowKey>()),
+      slots,
+      indentRef: toRef(props, 'indent'),
+      childTriggerColIndexRef,
+      bodyWidthRef,
+      componentId: createId(),
+      hoverKeyRef,
+      mergedClsPrefixRef,
+      mergedThemeRef: themeRef,
+      scrollXRef: mergedScrollXRef,
+      rowsRef,
+      colsRef,
+      virtualColumnLayoutRef,
+      paginatedDataRef,
+      leftActiveFixedColKeyRef,
+      leftActiveFixedChildrenColKeysRef,
+      rightActiveFixedColKeyRef,
+      rightActiveFixedChildrenColKeysRef,
+      leftFixedColumnsRef,
+      rightFixedColumnsRef,
+      fixedColumnLeftMapRef,
+      fixedColumnRightMapRef,
+      showLineKeysSetRef,
+      mergedCurrentPageRef,
+      someRowsCheckedRef,
+      allRowsCheckedRef,
+      loadingRef: toRef(props, 'loading'),
+      rowClassNameRef: toRef(props, 'rowClassName'),
+      mergedCheckedRowKeySetRef,
+      mergedExpandedRowKeysRef,
+      mergedInderminateRowKeySetRef,
+      expandableRef,
+      stickyExpandedRowsRef,
+      rowKeyRef: toRef(props, 'rowKey'),
+      renderExpandRef,
+      summaryRef,
+      summaryRowsRef,
+      virtualScrollRef,
+      virtualScrollXRef,
+      heightForRowRef: toRef(props, 'heightForRow'),
+      minRowHeightRef: toRef(props, 'minRowHeight'),
+      virtualScrollHeaderRef: toRef(props, 'virtualScrollHeader'),
+      headerHeightRef: toRef(props, 'headerHeight'),
+      rowPropsRef: toRef(props, 'rowProps'),
+      stripedRef: toRef(props, 'striped'),
+      showHeaderRef: toRef(props, 'showHeader'),
+      rawPaginatedDataRef,
+      onLoadRef: toRef(props, 'onLoad'),
+      mergedTableLayoutRef,
+      maxHeightRef,
+      minHeightRef: toRef(props, 'minHeight'),
+      flexHeightRef: toRef(props, 'flexHeight'),
+      headerCheckboxDisabledRef,
+      summaryPlacementRef: toRef(props, 'summaryPlacement'),
+      summaryFixedRef: toRef(props, 'summaryFixed'),
+      scrollbarPropsRef: toRef(props, 'scrollbarProps'),
+      syncScrollState,
+      doUpdateData,
+      getResizableWidth,
+      onUnstableColumnResize,
+      clearResizableWidth,
+      doUpdateResizableWidth,
+      doCheck,
+      doUncheck,
+      doCheckAll,
+      doUncheckAll,
+      doUpdateExpandedRowKeys,
+      handleTableHeaderScroll,
+      handleTableBodyScroll,
+      setHeaderScrollLeft,
+      renderCell: toRef(props, 'renderCell'),
+      editingRef,
+      editModeRef,
+      isEditingCell,
+      isRowEditing,
+      startCellEdit,
+      startRowEdit,
+      cancelEdit,
+      registerFocusEl
+    })
+    const exposedMethods: DataTableInst = {
+      scrollTo: (arg0: any, arg1?: any) => {
+        mainTableInstRef.value?.scrollTo(arg0, arg1)
+      },
+      syncRowHeight: (rowKey) => {
+        mainTableInstRef.value?.syncRowHeight(rowKey)
+      },
+      getCurrentPageData: () => {
+        return rawPaginatedDataRef.value
+      }
+    }
+    const cssVarsRef = computed(() => {
+      const theme = themeRef.value
+      const {
+
+        self: {
+          borderColor,
+          tdColorHover,
+          thColor,
+          thColorHover,
+          tdColor,
+          tdTextColor,
+          thTextColor,
+          thFontWeight,
+          borderRadius,
+          lineHeight,
+          emptyPadding,
+          resizableContainerSize,
+          resizableSize,
+          loadingColor,
+          loadingSize,
+          opacityLoading,
+          tdColorStriped,
+          fontSize,
+          thPadding,
+          tdPadding
+        }
+      } = theme
+      return {
+        '--i-font-size': fontSize,
+        '--i-th-padding': thPadding,
+        '--i-td-padding': tdPadding,
+        '--i-bezier': 'cubic-bezier(.4, 0, .2, 1)',
+        '--i-border-radius': borderRadius,
+        '--i-line-height': lineHeight,
+        '--i-border-color': borderColor,
+        '--i-th-color': thColor,
+        '--i-th-color-hover': thColorHover,
+        '--i-td-color': tdColor,
+        '--i-td-color-hover': tdColorHover,
+        '--i-th-text-color': thTextColor,
+        '--i-td-text-color': tdTextColor,
+        '--i-th-font-weight': thFontWeight,
+        '--i-empty-padding': emptyPadding,
+        '--i-resizable-container-size': resizableContainerSize,
+        '--i-resizable-size': resizableSize,
+        '--i-loading-size': loadingSize,
+        '--i-loading-color': loadingColor,
+        '--i-opacity-loading': opacityLoading,
+        '--i-td-color-striped': tdColorStriped
+      }
+    })
+    return {
+      selfElRef,
+      mainTableInstRef,
+      mergedClsPrefix: mergedClsPrefixRef,
+      mergedTheme: themeRef,
+      paginatedData: paginatedDataRef,
+      mergedBordered: mergedBorderedRef,
+      mergedBottomBordered: mergedBottomBorderedRef,
+      cssVars: cssVarsRef,
+      mergedEmpty: mergedEmptyRef,
+      handleBlankClick,
+      ...exposedMethods
+    }
+  },
+  render() {
+    const { mergedClsPrefix, $slots, spinProps } = this
+    return (
+      <div
+        ref="selfElRef"
+        onClick={this.handleBlankClick}
+        class={[
+          `${mergedClsPrefix}-data-table`,
+          {
+            [`${mergedClsPrefix}-data-table--bordered`]: this.mergedBordered,
+            [`${mergedClsPrefix}-data-table--bottom-bordered`]:
+              this.mergedBottomBordered,
+            [`${mergedClsPrefix}-data-table--single-line`]: this.singleLine,
+            [`${mergedClsPrefix}-data-table--single-column`]: this.singleColumn,
+            [`${mergedClsPrefix}-data-table--loading`]: this.loading,
+            [`${mergedClsPrefix}-data-table--flex-height`]: this.flexHeight,
+            [`${mergedClsPrefix}-data-table--empty`]: this.mergedEmpty
+          }
+        ]}
+        style={this.cssVars as CSSProperties}
+      >
+        <div class={`${mergedClsPrefix}-data-table-wrapper`}>
+          <MainTable ref="mainTableInstRef" />
+        </div>
+        <Transition name="fade-in-scale-up-transition">
+          {{
+            default: () => {
+              return this.loading ? (
+                <div class={`${mergedClsPrefix}-data-table-loading-wrapper`}>
+                  {resolveSlot($slots.loading, () => [
+                    <BaseLoading
+                      clsPrefix={mergedClsPrefix}
+                      strokeWidth={20}
+                      {...spinProps}
+                    />
+                  ])}
+                </div>
+              ) : null
+            }
+          }}
+        </Transition>
+      </div>
+    )
+  }
+})

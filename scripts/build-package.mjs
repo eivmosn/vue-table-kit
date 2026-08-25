@@ -1,0 +1,27 @@
+import { spawnSync } from 'node:child_process'
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import process from 'node:process'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const dirs = ['dist', 'es', 'lib']
+
+await Promise.all(dirs.map(dir => rm(resolve(root, dir), { force: true, recursive: true })))
+
+function run(command, args) {
+  const result = spawnSync(command, args, {
+    cwd: root,
+    stdio: 'inherit'
+  })
+  if (result.status !== 0)
+    process.exit(result.status ?? 1)
+}
+
+run('pnpm', ['exec', 'vue-tsc', '-p', 'tsconfig.package.json'])
+run('pnpm', ['exec', 'vite', 'build', '-c', 'vite.package.config.ts'])
+
+await mkdir(resolve(root, 'lib'), { recursive: true })
+await cp(resolve(root, 'dist/index.mjs'), resolve(root, 'es/index.mjs'))
+await cp(resolve(root, 'dist/index.js'), resolve(root, 'lib/index.js'))
+await writeFile(resolve(root, 'lib/package.json'), '{"type":"commonjs"}\n')
