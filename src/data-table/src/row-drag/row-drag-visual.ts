@@ -1,5 +1,14 @@
 import type { RowDropPlacement } from './interface'
 
+export interface RowDragPreviewBounds {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  width: number
+  height: number
+}
+
 /**
  * 创建跟随鼠标移动的实色胶囊元素。
  *
@@ -53,11 +62,24 @@ export function createRowDropIndicator(
 export function updateRowDragPreview(
   preview: HTMLElement | null,
   clientX: number,
-  clientY: number
+  clientY: number,
+  bounds?: RowDragPreviewBounds
 ): void {
-  if (preview) {
-    preview.style.transform = `translate3d(${clientX + 4}px, ${clientY + 4}px, 0)`
+  if (!preview)
+    return
+  let left = clientX + 4
+  let top = clientY + 4
+  if (bounds) {
+    left = Math.min(
+      Math.max(bounds.left, left),
+      Math.max(bounds.left, bounds.right - bounds.width)
+    )
+    top = Math.min(
+      Math.max(bounds.top, top),
+      Math.max(bounds.top, bounds.bottom - bounds.height)
+    )
   }
+  preview.style.transform = `translate3d(${left}px, ${top}px, 0)`
 }
 
 /**

@@ -1,6 +1,7 @@
 import type { HTMLAttributes, Ref, VNodeChild } from 'vue'
 import type { RowData, RowKey, TableIndexColumn, TmNode } from '../interface'
 import type { RowDropPlacement, TreeRowPath } from '../row-drag/interface'
+import type { RowDragPreviewBounds } from '../row-drag/row-drag-visual'
 import { h, onBeforeUpdate, onUnmounted, shallowRef } from 'vue'
 import { moveFlatRow } from '../row-drag/flat-row-sort'
 import { createRowDragAutoScroll } from '../row-drag/row-drag-auto-scroll'
@@ -89,6 +90,7 @@ export function useRowDrag(options: UseRowDragOptions): {
   const rowByDomKey = new Map<string, RowDragInfo>()
   let previewElement: HTMLElement | null = null
   let indicatorElement: HTMLElement | null = null
+  let dragPreviewBounds: RowDragPreviewBounds | undefined
   let targetRow: RowDragInfo | null = null
   let placement: RowDropPlacement | null = null
   let pointerClientX: number | null = null
@@ -236,6 +238,7 @@ export function useRowDrag(options: UseRowDragOptions): {
     previewElement = null
     indicatorElement?.remove()
     indicatorElement = null
+    dragPreviewBounds = undefined
   }
 
   /**
@@ -249,7 +252,12 @@ export function useRowDrag(options: UseRowDragOptions): {
     event.preventDefault()
     pointerClientX = event.clientX
     pointerClientY = event.clientY
-    updateRowDragPreview(previewElement, event.clientX, event.clientY)
+    updateRowDragPreview(
+      previewElement,
+      event.clientX,
+      event.clientY,
+      dragPreviewBounds
+    )
     refreshDropTarget()
     autoScroll.start()
   }
@@ -287,6 +295,9 @@ export function useRowDrag(options: UseRowDragOptions): {
     pointerClientX = event.clientX
     pointerClientY = event.clientY
     const sourceElement = event.currentTarget as HTMLElement
+    const dragBoundaryElement = sourceElement.closest<HTMLElement>(
+      `.${options.clsPrefixRef.value}-data-table`
+    )
     previewElement = createRowDragPreview(
       options.clsPrefixRef.value,
       resolveRowDragText(column, rowData, rowIndex),
@@ -296,7 +307,23 @@ export function useRowDrag(options: UseRowDragOptions): {
       options.clsPrefixRef.value,
       sourceElement
     )
-    updateRowDragPreview(previewElement, event.clientX, event.clientY)
+    if (dragBoundaryElement && previewElement) {
+      const rect = dragBoundaryElement.getBoundingClientRect()
+      dragPreviewBounds = {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+        width: previewElement.offsetWidth,
+        height: previewElement.offsetHeight
+      }
+    }
+    updateRowDragPreview(
+      previewElement,
+      event.clientX,
+      event.clientY,
+      dragPreviewBounds
+    )
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('mouseup', handleMouseUp)
   }
