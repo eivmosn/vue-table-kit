@@ -2,6 +2,9 @@ import type { CNode } from 'css-render'
 import { c, cB, cE, cM, cNotM } from '../../../_utils/cssr'
 import { fadeInScaleUpTransition } from '../../../_utils/transitions/fade-in-scale-up.cssr'
 import { iconSwitchTransition } from '../../../_utils/transitions/icon-switch.cssr'
+import { cellTypeStyle, cellTypeTagsStyle } from './cell-types.cssr'
+import { columnResizeButtonStyle, columnResizeIndicatorStyle } from './column-resize.cssr'
+import { rowDragOverlayStyles, rowDragTableStyles } from './row-drag.cssr'
 
 const fixedColumnStyle = createFixedColumnStyle()
 
@@ -42,6 +45,7 @@ export default c([
     --i-merged-td-color-hover: var(--i-td-color-hover);
     --i-merged-td-color-striped: var(--i-td-color-striped);
   `, [
+    ...rowDragTableStyles,
     cB('data-table-wrapper', `
       flex-grow: 1;
       display: flex;
@@ -235,9 +239,6 @@ export default c([
           ])
         ])
       ]),
-      cM('row-dragging', `
-        opacity: .55;
-      `)
     ]),
     cB('data-table-th', `
       padding: var(--i-th-padding);
@@ -287,31 +288,7 @@ export default c([
       cM('hover', `
         background-color: var(--i-merged-th-color-hover);
       `),
-      cB('data-table-resize-button', `
-        width: var(--i-resizable-size);
-        position: absolute;
-        top: 0;
-        right: -2px;
-        bottom: 0;
-        background-color: transparent;
-        cursor: col-resize;
-        user-select: none;
-        transition:
-          background-color .3s var(--i-bezier),
-          opacity .15s var(--i-bezier);
-        z-index: 2;
-      `, [
-        c('&::before', `
-          width: var(--i-resizable-container-size);
-          position: absolute;
-          top: 0;
-          left: 50%;
-          bottom: 0;
-          transform: translateX(-50%);
-          content: '';
-        `),
-        cM('active', 'opacity: 0;')
-      ])
+      columnResizeButtonStyle
     ]),
     cB('data-table-td', `
       padding: var(--i-td-padding);
@@ -391,56 +368,10 @@ export default c([
         padding: 0;
         text-align: center;
       `),
-      cB('data-table-index', `
-        position: relative;
-        display: flex;
-        width: 100%;
-        min-height: 28px;
-        align-items: center;
-        justify-content: center;
-        box-sizing: border-box;
-        line-height: var(--i-line-height);
-      `, [
-        cM('draggable', `
-          cursor: grab;
-          user-select: none;
-        `, [
-          c('&:active', `
-            cursor: grabbing;
-          `),
-          c('&:hover', [
-            cE('number', `
-              opacity: 0;
-            `),
-            cE('handle', `
-              opacity: 1;
-            `)
-          ])
-        ]),
-        cE('number', `
-          transition: opacity .12s var(--i-bezier);
-        `),
-        cE('handle', `
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          display: grid;
-          grid-template-columns: repeat(2, 3px);
-          gap: 3px;
-          opacity: 0;
-          transform: translate(-50%, -50%);
-          transition: opacity .12s var(--i-bezier);
-        `, [
-          c('i', `
-            width: 3px;
-            height: 3px;
-            border-radius: 50%;
-            background-color: currentColor;
-          `)
-        ])
-      ]),
       fixedColumnStyle
     ]),
+    cellTypeStyle,
+    cellTypeTagsStyle,
     cB('data-table-empty', `
       box-sizing: border-box;
       padding: var(--i-empty-padding);
@@ -575,64 +506,8 @@ export default c([
       `)
     ])
   ]),
-  cB('data-table-resize-indicator', `
-    position: fixed;
-    width: 2px;
-    pointer-events: none;
-    z-index: 4000;
-  `, [
-    cE('label', `
-      position: absolute;
-      top: 50%;
-      right: 8px;
-      padding: 3px 8px;
-      border-radius: 3px;
-      font-size: var(--i-font-size);
-      line-height: 20px;
-      white-space: nowrap;
-      transform: translateY(-50%);
-    `)
-  ]),
-  cB('data-table-row-drag-preview', `
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 5000;
-    max-width: 200px;
-    overflow: hidden;
-    padding: 3px 9px;
-    border: 0;
-    border-radius: 999px;
-    background-color: var(--i-loading-color);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, .18);
-    color: #fff;
-    font-size: var(--i-font-size);
-    line-height: 18px;
-    opacity: 1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    pointer-events: none;
-    backface-visibility: hidden;
-    will-change: transform;
-  `),
-  cB('data-table-row-drag-indicator', `
-    position: fixed;
-    left: 0;
-    top: 0;
-    z-index: 4999;
-    height: 2px;
-    background-color: var(--i-loading-color);
-    opacity: 0;
-    pointer-events: none;
-    backface-visibility: hidden;
-    will-change: transform, width, height;
-  `, [
-    cM('inside', `
-      border: 2px solid var(--i-loading-color);
-      box-sizing: border-box;
-      background-color: transparent;
-    `)
-  ]),
+  columnResizeIndicatorStyle,
+  ...rowDragOverlayStyles,
 ])
 
 function createFixedColumnStyle(): CNode[] {
