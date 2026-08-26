@@ -646,6 +646,20 @@ function createFixedColumnStyle(): CNode[] {
       right: 0;
       position: sticky;
       z-index: 1;
-    `)
+    `, [
+      // 右固定列的左边界不能依赖滚动列的 border-right：滚动过程中
+      // 中间列会覆盖它，只有滚动到最右侧时才看得到。使用固定列自身
+      // 的伪元素绘制分隔线，确保任何 scrollLeft 下都可见。
+      c('&::before', `
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -1px;
+        width: 1px;
+        background-color: var(--i-merged-border-color);
+        pointer-events: none;
+      `)
+    ])
   ]
 }
