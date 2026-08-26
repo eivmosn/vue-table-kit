@@ -180,9 +180,11 @@ export default defineComponent({
             {cellRows.map((cells, rowIndex) => (
               <tr
                 key={`__n_fixed_summary__${rowIndex}`}
+                style={summaryRows[rowIndex]?.style}
                 class={[
                   `${mergedClsPrefix}-data-table-tr`,
-                  `${mergedClsPrefix}-data-table-tr--summary`
+                  `${mergedClsPrefix}-data-table-tr--summary`,
+                  summaryRows[rowIndex]?.className
                 ]}
               >
                 {cells.map(
@@ -223,6 +225,9 @@ export default defineComponent({
                               left: pxfy(fixedColumnLeftMap[key]?.start),
                               right: pxfy(fixedColumnRightMap[key]?.start)
                             },
+                            // 行级默认样式：backtround 等不继承的属性在此下沉到 td，
+                            // 置于 cell.style 之前，确保 cell 单独配置的 style 始终最高优先
+                            summaryRows[rowIndex]?.style,
                             conditionalStyle.style,
                             cell.style
                           ] as CSSProperties[]

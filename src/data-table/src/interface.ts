@@ -683,6 +683,10 @@ export interface DataTableSummaryRow {
   key?: string | number
   position?: DataTableSummaryPosition
   cells: SummaryRowData
+  // 整行默认样式（优先级低于 cell. style）
+  style?: CSSProperties
+  // 整行默认类名
+  className?: string
 }
 
 export interface SummaryRows {
