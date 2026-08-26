@@ -125,6 +125,13 @@ export default defineComponent({
       otherColumnsLayoutWidth: number
       startActualWidth: number
       startLayoutWidth: number
+      /**
+       * 当前列从起始位置开始所能使用的最大视觉宽度。
+       *
+       * 列宽拖拽不能把列的右边界推到表格边界之外；该值在拖拽开始时
+       * 由表格右边界与当前单元格左边界的距离确定。
+       */
+      maxActualWidth: number
     }
     const resizeStartStateMap = new Map<ColumnKey, ColumnResizeStartState>()
 
@@ -140,13 +147,22 @@ export default defineComponent({
       column: TableBaseColumn
     ): { actualWidth: number, layoutWidth: number } {
       const { actualTableWidth, otherColumnsLayoutWidth } = state
+      const minWidth
+        = column.minWidth ?? DEFAULT_RESIZABLE_COLUMN_MIN_WIDTH
+      const limitedByColumn = clampValueFollowCSSRules(
+        desiredActualWidth,
+        minWidth,
+        column.maxWidth
+      )
+      // 除列自身的 min/max 外，表格右边界也是拖拽时的硬上限。不要使用
+      // 布局宽度剩余值作为上限，因为表格可能通过 min-width: 100% 被拉伸，
+      // 否则会在列尚未到达右边界时提前截断拖拽范围。
+      const tableBoundedWidth = Number.isFinite(state.maxActualWidth)
+        ? Math.max(0, state.maxActualWidth)
+        : Number.POSITIVE_INFINITY
       const limitedActualWidth = Math.max(
         0,
-        clampValueFollowCSSRules(
-          desiredActualWidth,
-          column.minWidth ?? DEFAULT_RESIZABLE_COLUMN_MIN_WIDTH,
-          column.maxWidth
-        )
+        Math.min(limitedByColumn, tableBoundedWidth)
       )
       let layoutWidth: number
 
@@ -213,10 +229,18 @@ export default defineComponent({
       const startLayoutWidth = colsRef.value.find(
         col => col.key === column.key
       )?.width
+      const tableRect = tableElement?.getBoundingClientRect()
+      const scrollContainer = tableElement?.closest(
+        `.${mergedClsPrefixRef.value}-data-table-base-table-header, .${mergedClsPrefixRef.value}-data-table-base-table-body`
+      )
+      const scrollContainerRect = scrollContainer?.getBoundingClientRect()
+      const cellRect = element?.getBoundingClientRect()
       if (
         startActualWidth === undefined
         || actualTableWidth === undefined
         || startLayoutWidth === undefined
+        || tableRect === undefined
+        || cellRect === undefined
       ) {
         return undefined
       }
@@ -228,7 +252,17 @@ export default defineComponent({
         actualTableWidth,
         otherColumnsLayoutWidth: totalLayoutWidth - startLayoutWidth,
         startActualWidth,
-        startLayoutWidth
+        startLayoutWidth,
+        // clientWidth 不包含滚动条宽度，使用它得到小屏/横向滚动时
+        // 真正可视的表格右边界，而不是内部滚动内容的宽度。
+        maxActualWidth: scrollContainerRect
+          ? Math.max(
+              0,
+              scrollContainerRect.left
+                + (scrollContainer?.clientWidth ?? 0)
+                - cellRect.left
+            )
+          : Math.max(0, tableRect.right - cellRect.left)
       })
       return {
         displacementX: 0,
