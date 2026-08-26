@@ -91,6 +91,7 @@ export function useRowDrag(options: UseRowDragOptions): {
   let previewElement: HTMLElement | null = null
   let indicatorElement: HTMLElement | null = null
   let dragPreviewBounds: RowDragPreviewBounds | undefined
+  let dragTableElement: HTMLElement | null = null
   let targetRow: RowDragInfo | null = null
   let placement: RowDropPlacement | null = null
   let pointerClientX: number | null = null
@@ -239,6 +240,10 @@ export function useRowDrag(options: UseRowDragOptions): {
     indicatorElement?.remove()
     indicatorElement = null
     dragPreviewBounds = undefined
+    dragTableElement?.classList.remove(
+      `${options.clsPrefixRef.value}-data-table--row-dragging`
+    )
+    dragTableElement = null
   }
 
   /**
@@ -297,6 +302,10 @@ export function useRowDrag(options: UseRowDragOptions): {
     const sourceElement = event.currentTarget as HTMLElement
     const dragBoundaryElement = sourceElement.closest<HTMLElement>(
       `.${options.clsPrefixRef.value}-data-table`
+    )
+    dragTableElement = dragBoundaryElement
+    dragTableElement?.classList.add(
+      `${options.clsPrefixRef.value}-data-table--row-dragging`
     )
     previewElement = createRowDragPreview(
       options.clsPrefixRef.value,
