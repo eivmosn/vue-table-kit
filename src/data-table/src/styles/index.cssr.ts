@@ -494,6 +494,12 @@ export default c([
       background-color: var(--i-merged-th-color);
       scrollbar-width: none;
     `, [
+      cM('top', `
+        margin-top: 0;
+        margin-bottom: -1px;
+        border-top: 0;
+        border-bottom: 1px solid var(--i-merged-border-color);
+      `),
       cB('data-table-td', [
         cM('last-row', `
           border-bottom: 0 solid var(--i-merged-border-color);

@@ -1,18 +1,18 @@
-import type { CSSProperties, VNode } from 'vue'
+import type { CSSProperties, PropType, VNode } from 'vue'
 import type { ColItem } from '../composables/use-group-header'
 import type {
   ColumnKey,
+  DataTableSummaryRow,
   MainTableSummaryRef,
   SummaryCell,
-  SummaryRowData,
   TableBaseColumn
 } from '../interface'
 import { pxfy } from 'seemly'
-import { defineComponent, h, inject, ref } from 'vue'
+import { computed, defineComponent, h, inject, ref } from 'vue'
 import { call, formatLength } from '../../../_utils'
 import { makeContextmenuParams } from '../composables/use-table-events'
 import { dataTableInjectionKey } from '../interface'
-import { extractNumeric, getColKey, groupConditionalStyles, resolveConditionalStyle } from '../utils'
+import { extractNumeric, getColKey, getSummaryCell, groupConditionalStyles, resolveConditionalStyle } from '../utils'
 import { getNativeTitle, shouldShowNativeTitle } from './Cell'
 
 interface SummaryCellRenderInfo {
@@ -46,7 +46,7 @@ function normalizeSpan(span: number | undefined, maximum: number): number {
  * @returns 每一行需要实际渲染的汇总单元格
  */
 function createSummaryCellRows(
-  summaryRows: SummaryRowData[],
+  summaryRows: DataTableSummaryRow[],
   cols: ColItem[]
 ): SummaryCellRenderInfo[][] {
   const occupiedCells = new Set<string>()
@@ -56,7 +56,7 @@ function createSummaryCellRows(
       if (occupiedCells.has(`${rowIndex}:${colIndex}`))
         return
       const key = getColKey(column)
-      const cell = summaryRow[key] || {}
+      const cell = getSummaryCell(summaryRow.cells, column) || {}
       const colSpan = normalizeSpan(cell.colSpan, cols.length - colIndex)
       const rowSpan = normalizeSpan(cell.rowSpan, summaryRows.length - rowIndex)
       for (let rowOffset = 0; rowOffset < rowSpan; rowOffset++) {
@@ -74,11 +74,17 @@ function createSummaryCellRows(
 
 export default defineComponent({
   name: 'DataTableSummary',
+  props: {
+    position: {
+      type: String as PropType<'fixed-top' | 'fixed-bottom'>,
+      required: true
+    }
+  },
 
   /**
    * 注入表格共享列宽、固定列位置和汇总数据。
    */
-  setup() {
+  setup(props) {
     const {
       props: dataTableProps,
       colsRef,
@@ -115,7 +121,9 @@ export default defineComponent({
       mergedTableLayout: mergedTableLayoutRef,
       scrollX: scrollXRef,
       selfElRef,
-      summaryRows: summaryRowsRef,
+      summaryRows: computed(() => props.position === 'fixed-top'
+        ? summaryRowsRef.value.fixedTop
+        : summaryRowsRef.value.fixedBottom),
       cancelEdit,
       onContextmenu: dataTableProps.onContextmenu,
       conditionalStyles: groupConditionalStyles(dataTableProps.conditionalStyles),
@@ -124,7 +132,7 @@ export default defineComponent({
   },
 
   /**
-   * 渲染固定在表格底部的多行汇总区域。
+   * 渲染固定在表格顶部或底部的多行汇总区域。
    *
    * @returns 汇总区域节点
    */
@@ -145,7 +153,10 @@ export default defineComponent({
     return (
       <div
         ref="selfElRef"
-        class={`${mergedClsPrefix}-data-table-base-table-summary`}
+        class={[
+          `${mergedClsPrefix}-data-table-base-table-summary`,
+          `${mergedClsPrefix}-data-table-base-table-summary--${this.position.slice(6)}`
+        ]}
         aria-label="表格汇总"
         onClick={this.cancelEdit}
       >
@@ -212,7 +223,8 @@ export default defineComponent({
                               left: pxfy(fixedColumnLeftMap[key]?.start),
                               right: pxfy(fixedColumnRightMap[key]?.start)
                             },
-                            conditionalStyle.style
+                            conditionalStyle.style,
+                            cell.style
                           ] as CSSProperties[]
                         }
                         colspan={colSpan}
@@ -236,6 +248,7 @@ export default defineComponent({
                         class={[
                           `${mergedClsPrefix}-data-table-td`,
                           `${mergedClsPrefix}-data-table-td--summary`,
+                          cell.className,
                           fixed
                           && `${mergedClsPrefix}-data-table-td--fixed-${fixed}`,
                           column.align

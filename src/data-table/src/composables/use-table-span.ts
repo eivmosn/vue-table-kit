@@ -4,6 +4,7 @@ import type { BodyDataInfo, RowRenderInfo } from './use-body-data'
 import type { ColItem } from './use-group-header'
 import { computed } from 'vue'
 import { createTableSpanLayout } from '../span-layout'
+import { getSummaryCell } from '../utils'
 
 /**
  * 判断当前渲染行是否为展开内容占位行。
@@ -54,8 +55,8 @@ function getSummarySpanColumnIndexes(
   row: Extract<RowRenderInfo, { isSummaryRow: true }>,
   cols: readonly ColItem[]
 ): number[] {
-  return cols.flatMap(({ key, index }) => {
-    const cell = row.tmNode.rawNode[key]
+  return cols.flatMap(({ index, column }) => {
+    const cell = getSummaryCell(row.tmNode.rawNode, column)
     return cell?.rowSpan || cell?.colSpan ? [index] : []
   })
 }
@@ -74,7 +75,7 @@ function resolveCellSpan(
   if (isExpandedRow(row))
     return undefined
   if (isSummaryRow(row)) {
-    const cell = row.tmNode.rawNode[column.key]
+    const cell = getSummaryCell(row.tmNode.rawNode, column.column)
     return cell ? { colSpan: cell.colSpan, rowSpan: cell.rowSpan } : undefined
   }
   if (column.column.type !== undefined)

@@ -12,6 +12,7 @@ import type {
   MainTableBodyRef,
   RowData,
   RowKey,
+  SummaryRowData,
   TableBaseColumn,
   TmNode
 } from '../interface'
@@ -39,7 +40,7 @@ import { useRowDrag } from '../composables/use-row-drag'
 import { useTableEvents } from '../composables/use-table-events'
 import { useTableSpanLayout } from '../composables/use-table-span'
 import { dataTableInjectionKey } from '../interface'
-import { createRowClassName, createTreeRowPath, groupConditionalStyles, isShowLineColumn, resolveConditionalStyle } from '../utils'
+import { createRowClassName, createTreeRowPath, getSummaryCell, groupConditionalStyles, isShowLineColumn, resolveConditionalStyle } from '../utils'
 import {
   getVueucViewportStartIndex,
   syncVueucRowHeight,
@@ -147,9 +148,7 @@ export default defineComponent({
       rowClassNameRef,
       renderExpandRef,
       hoverKeyRef,
-      summaryRef,
       summaryRowsRef,
-      summaryFixedRef,
       virtualScrollRef,
       virtualScrollXRef,
       heightForRowRef,
@@ -166,7 +165,6 @@ export default defineComponent({
       expandableRef,
       stickyExpandedRowsRef,
       renderExpandIconRef,
-      summaryPlacementRef,
       treeMateRef,
       scrollbarPropsRef,
       setHeaderScrollLeft,
@@ -210,10 +208,7 @@ export default defineComponent({
       paginatedDataRef,
       renderExpandRef,
       stripedRef,
-      summaryFixedRef,
-      summaryPlacementRef,
-      summaryRowsRef,
-      summaryRef
+      summaryRowsRef
     })
     watch(
       bodyDataRef,
@@ -925,6 +920,9 @@ export default defineComponent({
                 const cellTmNode = cellRowInfo.tmNode
                 const cellExpanded = mergedExpandedRowKeySet.has(cellRowKey)
                 const { cellProps } = column
+                const summaryCell = cellIsSummary
+                  ? getSummaryCell(cellRowData as SummaryRowData, column)
+                  : undefined
                 const resolvedCellProps = cellProps?.(
                   cellRowData,
                   cellActualRowIndex
@@ -1043,6 +1041,7 @@ export default defineComponent({
                           },
                       indentOffsetStyle,
                       conditionalRowStyle.style,
+                      summaryCell?.style,
                       mergedCellProps.style || ''
                     ]}
                     colspan={mergedColSpan}
@@ -1060,6 +1059,7 @@ export default defineComponent({
                       mergedCellProps.class,
                       cellIsSummary
                       && `${mergedClsPrefix}-data-table-td--summary`,
+                      summaryCell?.className,
                       isSpanHovered
                       && `${mergedClsPrefix}-data-table-td--hover`,
                       effectiveFixed

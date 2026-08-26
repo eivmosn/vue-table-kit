@@ -30,7 +30,6 @@ export default defineComponent({
       maxHeightRef,
       minHeightRef,
       flexHeightRef,
-      summaryFixedRef,
       summaryRowsRef,
       showHeaderRef,
       virtualScrollHeaderRef,
@@ -40,10 +39,13 @@ export default defineComponent({
 
     const headerInstRef = ref<MainTableHeaderRef | null>(null)
     const bodyInstRef = ref<MainTableBodyRef | null>(null)
-    const summaryInstRef = ref<MainTableSummaryRef | null>(null)
+    const topSummaryInstRef = ref<MainTableSummaryRef | null>(null)
+    const bottomSummaryInstRef = ref<MainTableSummaryRef | null>(null)
     const selfElRef = ref<HTMLElement | null>(null)
+    const showFixedTopSummaryRef = computed(() => summaryRowsRef.value.fixedTop.length > 0)
+    const showFixedBottomSummaryRef = computed(() => summaryRowsRef.value.fixedBottom.length > 0)
     const showFixedSummaryRef = computed(
-      () => summaryFixedRef.value && summaryRowsRef.value.length > 0
+      () => showFixedTopSummaryRef.value || showFixedBottomSummaryRef.value
     )
 
     const fixedStateInitializedRef = ref(
@@ -90,13 +92,15 @@ export default defineComponent({
      *
      * @returns 固定汇总区元素
      */
-    function getSummaryElement(): HTMLElement | null {
-      return summaryInstRef.value?.getScrollContainer() || null
+    function getSummaryElements(): HTMLElement[] {
+      return [topSummaryInstRef.value, bottomSummaryInstRef.value]
+        .map(summary => summary?.getScrollContainer() || null)
+        .filter((summary): summary is HTMLElement => summary !== null)
     }
     const exposedMethods: MainTableRef = {
       getBodyElement,
       getHeaderElement,
-      getSummaryElement,
+      getSummaryElements,
       syncRowHeight(rowKey) {
         bodyInstRef.value?.syncRowHeight(rowKey)
       },
@@ -110,7 +114,7 @@ export default defineComponent({
     function handleSummaryChange(): void {
       syncScrollState()
     }
-    watch(summaryInstRef, handleSummaryChange, { flush: 'post' })
+    watch([topSummaryInstRef, bottomSummaryInstRef], handleSummaryChange, { flush: 'post' })
     watchEffect(() => {
       const { value: selfEl } = selfElRef
       if (!selfEl)
@@ -131,10 +135,13 @@ export default defineComponent({
       selfElRef,
       headerInstRef,
       bodyInstRef,
-      summaryInstRef,
+      topSummaryInstRef,
+      bottomSummaryInstRef,
       bodyStyle: bodyStyleRef,
       flexHeight: flexHeightRef,
       showFixedSummary: showFixedSummaryRef,
+      showFixedTopSummary: showFixedTopSummaryRef,
+      showFixedBottomSummary: showFixedBottomSummaryRef,
       showHeader: showHeaderRef,
       handleBodyResize,
       scrollX: scrollXRef,
@@ -143,7 +150,11 @@ export default defineComponent({
   },
   render() {
     const { mergedClsPrefix, maxHeight, flexHeight, showHeader } = this
-    const headerInBody = showHeader && maxHeight === undefined && !flexHeight
+    const headerInBody
+      = showHeader
+        && maxHeight === undefined
+        && !flexHeight
+        && !this.showFixedTopSummary
     const headerOutsideBody = showHeader && !headerInBody
     return (
       <div
@@ -155,6 +166,7 @@ export default defineComponent({
         ref="selfElRef"
       >
         {headerOutsideBody ? <TableHeader ref="headerInstRef" /> : null}
+        {this.showFixedTopSummary ? <TableSummary position="fixed-top" ref="topSummaryInstRef" /> : null}
         <TableBody
           ref="bodyInstRef"
           bodyStyle={this.bodyStyle}
@@ -163,7 +175,7 @@ export default defineComponent({
           flexHeight={flexHeight}
           onResize={this.handleBodyResize}
         />
-        {this.showFixedSummary ? <TableSummary ref="summaryInstRef" /> : null}
+        {this.showFixedBottomSummary ? <TableSummary position="fixed-bottom" ref="bottomSummaryInstRef" /> : null}
       </div>
     )
   }

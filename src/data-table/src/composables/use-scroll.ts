@@ -219,7 +219,7 @@ export function useScroll(
   function getScrollElements(): {
     header: HTMLElement | null
     body: HTMLElement | null
-    summary: HTMLElement | null
+    summary: HTMLElement[]
   } {
     const header = mainTableInstRef.value
       ? mainTableInstRef.value.getHeaderElement()
@@ -228,8 +228,8 @@ export function useScroll(
       ? mainTableInstRef.value.getBodyElement()
       : null
     const summary = mainTableInstRef.value
-      ? mainTableInstRef.value.getSummaryElement()
-      : null
+      ? mainTableInstRef.value.getSummaryElements()
+      : []
     return {
       header,
       body,
@@ -303,8 +303,10 @@ export function useScroll(
     else {
       lastScrollLeft = body.scrollLeft
     }
-    if (summary && summary.scrollLeft !== lastScrollLeft)
-      summary.scrollLeft = lastScrollLeft
+    summary.forEach((element) => {
+      if (element.scrollLeft !== lastScrollLeft)
+        element.scrollLeft = lastScrollLeft
+    })
     const { value: tableWidth } = bodyWidthRef
     if (tableWidth === null)
       return
@@ -319,8 +321,10 @@ export function useScroll(
       header.scrollLeft = left
     if (body && body.scrollLeft !== left)
       body.scrollLeft = left
-    if (summary && summary.scrollLeft !== left)
-      summary.scrollLeft = left
+    summary.forEach((element) => {
+      if (element.scrollLeft !== left)
+        element.scrollLeft = left
+    })
     syncScrollState()
   }
   watch(mergedCurrentPageRef, () => {

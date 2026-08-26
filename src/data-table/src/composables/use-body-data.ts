@@ -4,6 +4,7 @@ import type {
   RenderExpand,
   RowKey,
   SummaryRowData,
+  SummaryRows,
   TmNode
 } from '../interface'
 import type { ColItem } from './use-group-header'
@@ -41,10 +42,7 @@ interface UseBodyDataOptions {
   paginatedDataRef: Ref<TmNode[]>
   renderExpandRef: Ref<RenderExpand | undefined>
   stripedRef: Ref<boolean>
-  summaryFixedRef: Ref<boolean>
-  summaryPlacementRef: Ref<'top' | 'bottom'>
-  summaryRowsRef: Ref<SummaryRowData[]>
-  summaryRef: Ref<unknown>
+  summaryRowsRef: Ref<SummaryRows>
 }
 
 export interface BodyDataInfo {
@@ -132,23 +130,31 @@ export function useBodyData(
     })
     let mergedData: RowRenderInfo[] = flattenedTreeData
     const summaryRows = options.summaryRowsRef.value
-    if (
-      options.summaryRef.value
-      && !options.summaryFixedRef.value
-      && summaryRows.length
-    ) {
-      const renderedSummaryRows: RowRenderInfo[] = summaryRows.map(
-        (row, i) => ({
-          isSummaryRow: true,
-          key: `__n_summary__${i}`,
-          tmNode: { rawNode: row, disabled: true },
-          index: -1
-        })
-      )
+    const renderedTopSummaryRows: RowRenderInfo[] = summaryRows.top.map(
+      row => ({
+        isSummaryRow: true,
+        key: `__n_summary_top__${String(row.key)}`,
+        tmNode: { rawNode: row.cells, disabled: true },
+        index: -1
+      })
+    )
+    const renderedBottomSummaryRows: RowRenderInfo[] = summaryRows.bottom.map(
+      row => ({
+        isSummaryRow: true,
+        key: `__n_summary_bottom__${String(row.key)}`,
+        tmNode: { rawNode: row.cells, disabled: true },
+        index: -1
+      })
+    )
+    if (renderedTopSummaryRows.length || renderedBottomSummaryRows.length) {
+      const renderedSummaryRows: RowRenderInfo[] = renderedBottomSummaryRows
+      const dataWithTopSummary = renderedTopSummaryRows.length
+        ? [...renderedTopSummaryRows, ...flattenedTreeData]
+        : flattenedTreeData
       mergedData
-        = options.summaryPlacementRef.value === 'top'
-          ? [...renderedSummaryRows, ...flattenedTreeData]
-          : [...flattenedTreeData, ...renderedSummaryRows]
+        = renderedSummaryRows.length
+          ? [...dataWithTopSummary, ...renderedSummaryRows]
+          : dataWithTopSummary
     }
     const renderExpand = options.renderExpandRef.value
     const expandable = options.expandableRef.value

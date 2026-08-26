@@ -2,15 +2,19 @@ import type { ComputedRef, Ref } from 'vue'
 import type {
   CreateSummary,
   InternalRowData,
-  SummaryRowData,
+  SummaryRows,
   TmNode
 } from '../interface'
 import { computed } from 'vue'
 
 interface UseTableSummaryOptions {
+  tableDataRef: Ref<InternalRowData[]>
   paginatedDataRef: Ref<TmNode[]>
-  rawPaginatedDataRef: Ref<InternalRowData[]>
   summaryRef: Ref<CreateSummary | undefined>
+}
+
+export function createEmptySummaryRows(): SummaryRows {
+  return { top: [], bottom: [], fixedTop: [], fixedBottom: [] }
 }
 
 /**
@@ -40,24 +44,40 @@ function flattenSummaryData(nodes: TmNode[]): InternalRowData[] {
 }
 
 /**
- * 将单行或多行 summary 返回值统一转换为数组。
+ * 将 summary 返回的行按渲染位置分组。
  *
  * @param summary - 当前 summary 生成函数
- * @param pageData - 当前分页根节点数据
- * @param treeNodes - 当前分页过滤排序后的树节点
- * @returns 规范化后的多行汇总数据
+ * @param tableData - 当前表格数据（当前数据集中的根节点）
+ * @param treeNodes - 当前表格过滤排序后的树节点
+ * @returns 按位置分组后的汇总数据
  */
 function resolveSummaryRows(
   summary: CreateSummary,
-  pageData: InternalRowData[],
+  tableData: InternalRowData[],
   treeNodes: TmNode[]
-): SummaryRowData[] {
-  if (!pageData.length)
-    return []
-  const rows = summary(pageData, {
+): SummaryRows {
+  const grouped = createEmptySummaryRows()
+  if (!tableData.length)
+    return grouped
+  const rows = summary(tableData, {
     flattenedData: flattenSummaryData(treeNodes)
   })
-  return Array.isArray(rows) ? rows : [rows]
+  rows.forEach((row, index) => {
+    const normalized = {
+      ...row,
+      key: row.key ?? `__n_summary__${index}`,
+      position: row.position ?? 'bottom'
+    }
+    if (normalized.position === 'top')
+      grouped.top.push(normalized)
+    else if (normalized.position === 'fixed-top')
+      grouped.fixedTop.push(normalized)
+    else if (normalized.position === 'fixed-bottom')
+      grouped.fixedBottom.push(normalized)
+    else
+      grouped.bottom.push(normalized)
+  })
+  return grouped
 }
 
 /**
@@ -68,14 +88,14 @@ function resolveSummaryRows(
  */
 export function useTableSummary(
   options: UseTableSummaryOptions
-): ComputedRef<SummaryRowData[]> {
+): ComputedRef<SummaryRows> {
   return computed(() => {
     const summary = options.summaryRef.value
     if (!summary)
-      return []
+      return createEmptySummaryRows()
     return resolveSummaryRows(
       summary,
-      options.rawPaginatedDataRef.value,
+      options.tableDataRef.value,
       options.paginatedDataRef.value
     )
   })

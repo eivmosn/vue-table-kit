@@ -92,8 +92,8 @@ export default defineComponent({
     const mergedEmptyRef = computed(() => paginatedDataRef.value.length === 0)
     const summaryRef = toRef(props, 'summary')
     const summaryRowsRef = useTableSummary({
+      tableDataRef: toRef(props, 'data'),
       paginatedDataRef,
-      rawPaginatedDataRef,
       summaryRef
     })
 
@@ -224,7 +224,7 @@ export default defineComponent({
     // showLine 列标识集合，供 resize 拦截与延伸线渲染复用
     const showLineKeysSetRef = computed(() => new Set(props.showLine))
     const mergedBottomBorderedRef = computed(() => {
-      const { bottomBordered, flexHeight, maxHeight, minHeight, summaryFixed }
+      const { bottomBordered, flexHeight, maxHeight, minHeight }
         = props
       if (bottomBordered !== undefined)
         return bottomBordered
@@ -235,7 +235,6 @@ export default defineComponent({
           = flexHeight
             || maxHeight !== undefined
             || minHeight !== undefined
-            || summaryFixed
         return hasBoundedHeight && !bodyVerticalScrollAtBottomRef.value
       }
       return true
@@ -281,7 +280,6 @@ export default defineComponent({
       stickyExpandedRowsRef,
       rowKeyRef: toRef(props, 'rowKey'),
       renderExpandRef,
-      summaryRef,
       summaryRowsRef,
       virtualScrollRef,
       virtualScrollXRef,
@@ -299,8 +297,6 @@ export default defineComponent({
       minHeightRef: toRef(props, 'minHeight'),
       flexHeightRef: toRef(props, 'flexHeight'),
       headerCheckboxDisabledRef,
-      summaryPlacementRef: toRef(props, 'summaryPlacement'),
-      summaryFixedRef: toRef(props, 'summaryFixed'),
       scrollbarPropsRef: toRef(props, 'scrollbarProps'),
       syncScrollState,
       doUpdateData,

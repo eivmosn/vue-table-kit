@@ -5,6 +5,8 @@ import type {
   ConditionalStyleRule,
   CreateRowClassName,
   InternalRowData,
+  SummaryCell,
+  SummaryRowData,
   TableBaseColumn,
   TableColumn,
   TableExpandColumn,
@@ -106,6 +108,23 @@ export function getColKey(col: TableColumn): string | number {
   if (col.type === 'index')
     return '__n_index__'
   return col.key
+}
+
+/**
+ * 读取汇总行单元格。功能列同时支持公开 type key（selection/index/expand）
+ * 和内部列 key，普通列使用自身 key。
+ */
+export function getSummaryCell(
+  cells: SummaryRowData,
+  column: TableColumn
+): SummaryCell | undefined {
+  const internalKey = getColKey(column)
+  const cell = cells[internalKey]
+  if (cell)
+    return cell
+  if (column.type)
+    return cells[column.type]
+  return undefined
 }
 
 // priority: min-width > max-width > width

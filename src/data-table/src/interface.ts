@@ -75,7 +75,6 @@ export const dataTableProps = {
   >,
   rowKey: Function as PropType<CreateRowKey<any>>,
   summary: [Function] as PropType<CreateSummary<any>>,
-  summaryFixed: Boolean,
   data: {
     type: Array as PropType<RowData[]>,
     default: () => []
@@ -148,10 +147,6 @@ export const dataTableProps = {
     default: 16
   },
   flexHeight: Boolean,
-  summaryPlacement: {
-    type: String as PropType<'top' | 'bottom'>,
-    default: 'bottom'
-  },
   scrollbarProps: Object as PropType<ScrollbarProps>,
   renderCell: Function as PropType<
     (value: any, rowData: object, column: TableBaseColumn) => VNodeChild
@@ -193,6 +188,36 @@ export interface DataTableCellSlotProps<T = InternalRowData> {
   // 绑定到编辑态根元素上的 callback ref，进入编辑时组件会自动尝试调用其 focus
   editFocusRef: (el: any) => void
 }
+
+export interface DataTableCellTypeContext<T = InternalRowData> {
+  value: unknown
+  rowData: T
+  rowIndex: number
+  column: TableBaseColumn<T>
+  columnIndex: number
+}
+
+export type DataTableTagType
+  = 'default' | 'primary' | 'success' | 'warning' | 'error' | 'info'
+
+export interface DataTableTagItem {
+  key?: string | number
+  label: VNodeChild
+  type?: DataTableTagType
+  bordered?: boolean
+}
+
+export interface DataTableTagOptions<T = InternalRowData> {
+  label?: VNodeChild | ((context: DataTableCellTypeContext<T>) => VNodeChild)
+  type?: DataTableTagType | ((context: DataTableCellTypeContext<T>) => DataTableTagType)
+  bordered?: boolean
+  items?: DataTableTagItem[] | ((context: DataTableCellTypeContext<T>) => DataTableTagItem[])
+}
+
+export type DataTableCellType = 'tag'
+export type DataTableCellTypeOptions<T = InternalRowData>
+  = DataTableTagOptions<T>
+    | ((context: DataTableCellTypeContext<T>) => DataTableTagOptions<T>)
 
 export type DataTableSlots<T = InternalRowData> = {
   default?: () => VNode[]
@@ -374,6 +399,10 @@ export interface CommonColumnInfo<T = InternalRowData> {
   cellProps?: (rowData: T, rowIndex: number) => HTMLAttributes
   // 是否可进入编辑；仅 editable 模式开启时生效。默认普通列可编辑
   editable?: boolean
+  /** 内置单元格展示类型；仅影响非编辑态。 */
+  cellType?: DataTableCellType
+  /** 内置单元格展示类型的配置。 */
+  cellTypeOptions?: DataTableCellTypeOptions<T>
 }
 
 export type DataTableHeightForRow<T = RowData> = (
@@ -512,8 +541,7 @@ export interface DataTableInjection {
   mergedExpandedRowKeysRef: Ref<RowKey[]>
   rowKeyRef: Ref<CreateRowKey | undefined>
   renderExpandRef: Ref<undefined | RenderExpand>
-  summaryRef: Ref<undefined | CreateSummary>
-  summaryRowsRef: Ref<SummaryRowData[]>
+  summaryRowsRef: Ref<SummaryRows>
   rawPaginatedDataRef: Ref<InternalRowData[]>
   virtualScrollRef: Ref<boolean>
   virtualScrollXRef: Ref<boolean>
@@ -537,8 +565,6 @@ export interface DataTableInjection {
   expandableRef: Ref<Expandable<any> | undefined>
   stickyExpandedRowsRef: Ref<boolean>
   renderExpandIconRef: Ref<undefined | RenderExpandIcon>
-  summaryPlacementRef: Ref<'top' | 'bottom'>
-  summaryFixedRef: Ref<boolean>
   treeMateRef: Ref<TreeMate<InternalRowData, InternalRowData, InternalRowData>>
   scrollbarPropsRef: Ref<ScrollbarProps | undefined>
   doUpdateData: (data: RowData[]) => void
@@ -606,7 +632,7 @@ export type DataTableScrollTo = InternalScrollbarScrollTo & VirtualListScrollTo
 export interface MainTableRef {
   getHeaderElement: () => HTMLElement | null
   getBodyElement: () => HTMLElement | null
-  getSummaryElement: () => HTMLElement | null
+  getSummaryElements: () => HTMLElement[]
   syncRowHeight: (rowKey: RowKey) => void
   scrollTo: DataTableScrollTo
 }
@@ -633,9 +659,9 @@ export interface DataTableInst {
 }
 
 export type CreateSummary<T = InternalRowData> = (
-  pageData: T[],
+  tableData: T[],
   context: SummaryContext<T>
-) => SummaryRowData | SummaryRowData[]
+) => DataTableSummaryRow[]
 
 export interface SummaryContext<T = InternalRowData> {
   flattenedData: T[]
@@ -645,8 +671,26 @@ export interface SummaryCell {
   value?: VNodeChild
   colSpan?: number
   rowSpan?: number
+  style?: CSSProperties
+  className?: string
 }
 export type SummaryRowData = Record<string, SummaryCell>
+
+export type DataTableSummaryPosition
+  = 'top' | 'bottom' | 'fixed-top' | 'fixed-bottom'
+
+export interface DataTableSummaryRow {
+  key?: string | number
+  position?: DataTableSummaryPosition
+  cells: SummaryRowData
+}
+
+export interface SummaryRows {
+  top: DataTableSummaryRow[]
+  bottom: DataTableSummaryRow[]
+  fixedTop: DataTableSummaryRow[]
+  fixedBottom: DataTableSummaryRow[]
+}
 
 export type DataTableOnLoad = (node: RowData) => Promise<void>
 
