@@ -968,10 +968,14 @@ export default defineComponent({
                   ? {
                       onClick: () => {
                         if (isEditableColumn) {
-                          if (editModeRef === 'row')
-                            startRowEdit(cellRowKey, colKey)
-                          else
-                            startCellEdit(cellRowKey, colKey)
+                          // 编辑器内部控件点击会冒泡到 td；已处于当前编辑态时
+                          // 不要重复创建状态，避免重建第三方编辑组件。
+                          if (!isEditingCell(cellRowKey, colKey)) {
+                            if (editModeRef === 'row')
+                              startRowEdit(cellRowKey, colKey)
+                            else
+                              startCellEdit(cellRowKey, colKey)
+                          }
                         }
                         else {
                           cancelEdit()
