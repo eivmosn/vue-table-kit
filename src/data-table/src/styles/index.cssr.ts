@@ -584,7 +584,7 @@ export default c([
     cE('label', `
       position: absolute;
       top: 50%;
-      right: 12px;
+      right: 8px;
       padding: 3px 8px;
       border-radius: 3px;
       font-size: var(--i-font-size);

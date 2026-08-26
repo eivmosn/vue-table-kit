@@ -197,8 +197,8 @@ export default defineComponent({
                 class={`${mergedClsPrefix}-data-table-resize-indicator__label`}
                 style={this.labelStyle}
               >
-                宽：
-                {Math.round(this.previewWidth)}
+                宽:
+                <span style={{ margin: '0 2px' }}>{Math.round(this.previewWidth)}</span>
                 像素
               </span>
             </span>
