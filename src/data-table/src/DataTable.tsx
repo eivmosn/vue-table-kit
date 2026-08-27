@@ -400,7 +400,7 @@ export default defineComponent({
   },
   render() {
     const { mergedClsPrefix, $slots, spinProps } = this
-    return (
+    const result = (
       <div
         ref="selfElRef"
         onClick={this.handleBlankClick}
@@ -441,5 +441,6 @@ export default defineComponent({
         </Transition>
       </div>
     )
+    return result
   }
 })

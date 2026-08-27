@@ -18,11 +18,11 @@ import type { EllipsisProps } from '../../ellipsis/src/Ellipsis'
 import type { DataTableTheme, DataTableThemeVars } from '../styles'
 import type { ColItem, RowItem } from './composables/use-group-header'
 import type { DataTableSpinProps } from './public-types'
-import type { VirtualColumnLayout } from './virtualization/core/column-window'
 import type {
   VirtualListInst,
   VirtualListScrollTo
-} from './virtualization/vueuc-adapter'
+} from './virtualization'
+import type { VirtualColumnLayout } from './virtualization/core/column-window'
 import { createInjectionKey } from '../../_utils'
 
 export const dataTableProps = {

@@ -91,8 +91,9 @@ export function useTableSummary(
 ): ComputedRef<SummaryRows> {
   return computed(() => {
     const summary = options.summaryRef.value
-    if (!summary)
+    if (!summary) {
       return createEmptySummaryRows()
+    }
     return resolveSummaryRows(
       summary,
       options.tableDataRef.value,

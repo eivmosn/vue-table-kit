@@ -18,10 +18,10 @@ import {
   Transition,
   watchEffect
 } from 'vue'
-import { VResizeObserver } from 'vueuc'
 import { useTheme } from '../../../_mixins'
 import { useReactivated, Wrapper } from '../../../_utils'
 import { namespace } from '../../../_utils/cssr'
+import { ResizeObserver } from '../../resize-observer'
 import { scrollbarLight } from '../styles'
 import style from './styles/index.cssr'
 
@@ -886,7 +886,7 @@ const Scrollbar = defineComponent({
               onScroll={this.handleScroll}
               onWheel={this.onWheel}
             >
-              <VResizeObserver onResize={this.handleContentResize}>
+              <ResizeObserver onResize={this.handleContentResize}>
                 {{
                   default: () => (
                     <div
@@ -909,7 +909,7 @@ const Scrollbar = defineComponent({
                     </div>
                   )
                 }}
-              </VResizeObserver>
+              </ResizeObserver>
             </div>
           ),
           internalHoistYRail ? null : createYRail(undefined, undefined),
@@ -950,11 +950,11 @@ const Scrollbar = defineComponent({
     const scrollbarNode = this.container ? (
       createChildren()
     ) : (
-      <VResizeObserver onResize={this.handleContainerResize}>
+      <ResizeObserver onResize={this.handleContainerResize}>
         {{
           default: createChildren
         }}
-      </VResizeObserver>
+      </ResizeObserver>
     )
     if (internalHoistYRail) {
       return (

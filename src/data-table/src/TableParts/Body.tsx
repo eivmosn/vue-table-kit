@@ -16,7 +16,7 @@ import type {
   TableBaseColumn,
   TmNode
 } from '../interface'
-import type { VirtualListInst } from '../virtualization/vueuc-adapter'
+import type { VirtualListInst } from '../virtualization'
 import { get } from 'lodash-es'
 import { pxfy, repeat } from 'seemly'
 import { useMemo } from 'vooks'
@@ -42,11 +42,11 @@ import { useTableSpanLayout } from '../composables/use-table-span'
 import { dataTableInjectionKey } from '../interface'
 import { createRowClassName, createTreeRowPath, getSummaryCell, groupConditionalStyles, isShowLineColumn, resolveConditionalStyle } from '../utils'
 import {
-  getVueucViewportStartIndex,
-  syncVueucRowHeight,
+  getViewportStartIndex,
+  notifyRowHeightChange,
   VirtualList,
-  VResizeObserver
-} from '../virtualization/vueuc-adapter'
+  ResizeObserver as VResizeObserver
+} from '../virtualization'
 import RenderSafeCheckbox from './BodyCheckbox'
 import RenderSafeRadio from './BodyRadio'
 import { renderDataTableCell } from './Cell'
@@ -472,7 +472,7 @@ export default defineComponent({
         `[data-n-row-index="${rowIndex}"]`
       )
       if (rowElement)
-        syncVueucRowHeight(virtualList, rowKey, rowElement)
+        notifyRowHeightChange(virtualList, rowKey, rowElement)
     }
     const exposedMethods: MainTableBodyRef = {
       getScrollContainer,
@@ -842,7 +842,7 @@ export default defineComponent({
                 ? pxfy(heightForRow?.(rowData, actualRowIndex) || minRowHeight)
                 : undefined
               const virtualStartRowIndex = isVirtual
-                ? getVueucViewportStartIndex(this.virtualListRef)
+                ? getViewportStartIndex(this.virtualListRef)
                 : 0
               const cells = iteratedCols.map((col) => {
                 const colIndex = col.index

@@ -1,9 +1,21 @@
-import type { VirtualListInst, VirtualListScrollTo } from 'vueuc'
 import type { RowKey } from '../interface'
-import { VirtualList, VResizeObserver, VVirtualList } from 'vueuc'
+import type { VirtualListInst } from './vue/virtual-list'
+import { ResizeObserver } from '../../../_internal'
 
-export { VirtualList, VResizeObserver, VVirtualList }
-export type { VirtualListInst, VirtualListScrollTo }
+export { default as VirtualList } from './vue/virtual-list'
+export { ResizeObserver }
+export type {
+  CommonScrollToOptions,
+  VirtualListInst,
+  ScrollTo as VirtualListScrollTo
+} from './vue/virtual-list'
+export type {
+  VirtualListColumn,
+  VirtualListItemData,
+  VirtualListRenderCol,
+  VirtualListRenderItemWithCols,
+  VirtualListScrollToOptions
+} from './types'
 
 interface ResizableVirtualListInst extends VirtualListInst {
   handleItemResize?: (key: RowKey, entry: ResizeObserverEntry) => void
@@ -15,15 +27,12 @@ interface ViewportVirtualListInst extends VirtualListInst {
 }
 
 /**
- * 获取 vueuc 当前实际渲染窗口的首行索引。
+ * 获取当前实际渲染窗口的首行索引。
  *
  * 该索引用于在跨行 owner 已离开窗口时选择唯一的可见承载行，避免为每个
  * covered 行创建空单元格。
- *
- * @param instance - 当前虚拟列表实例
- * @returns 当前渲染窗口首行索引，未挂载时返回零
  */
-export function getVueucViewportStartIndex(
+export function getViewportStartIndex(
   instance: VirtualListInst | null
 ): number {
   const viewportInstance = instance as ViewportVirtualListInst | null
@@ -34,15 +43,9 @@ export function getVueucViewportStartIndex(
 }
 
 /**
- * 通知 vueuc 仅重新计算指定可见行的高度。
- *
- * 适配层隔离第三方实例的内部方法，表格其他模块只传入 rowKey 和行元素。
- *
- * @param instance - vueuc 虚拟列表实例
- * @param rowKey - 需要重新测量的数据行标识
- * @param rowElement - 当前可见行元素
+ * 通知虚拟列表仅重新计算指定可见行的高度。
  */
-export function syncVueucRowHeight(
+export function notifyRowHeightChange(
   instance: VirtualListInst,
   rowKey: RowKey,
   rowElement: HTMLElement

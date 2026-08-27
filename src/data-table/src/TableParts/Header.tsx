@@ -8,7 +8,7 @@ import type {
   TableExpandColumn,
   TableIndexColumn
 } from '../interface'
-import type { VirtualListInst } from '../virtualization/vueuc-adapter'
+import type { VirtualListInst } from '../virtualization'
 import { pxfy } from 'seemly'
 import { defineComponent, Fragment, h, inject, ref } from 'vue'
 import { call, formatLength } from '../../../_utils'
@@ -23,7 +23,7 @@ import {
   getColKey,
   isColumnResizable
 } from '../utils'
-import { VVirtualList } from '../virtualization/vueuc-adapter'
+import { VirtualList } from '../virtualization'
 import { getNativeTitle, shouldShowNativeTitle } from './Cell'
 
 function renderTitle(
@@ -259,8 +259,8 @@ export default defineComponent({
           ? Math.max(
               0,
               scrollContainerRect.left
-                + (scrollContainer?.clientWidth ?? 0)
-                - cellRect.left
+              + (scrollContainer?.clientWidth ?? 0)
+              - cellRect.left
             )
           : Math.max(0, tableRect.right - cellRect.left)
       })
@@ -548,7 +548,7 @@ export default defineComponent({
       } = this.virtualColumnLayout
 
       return (
-        <VVirtualList
+        <VirtualList
           ref="virtualListRef"
           class={`${mergedClsPrefix}-data-table-base-table-header`}
           style={{ height: pxfy(headerHeight) }}
@@ -603,7 +603,7 @@ export default defineComponent({
               renderedItemWithCols: VNodeChild
             }) => renderedItemWithCols
           }}
-        </VVirtualList>
+        </VirtualList>
       )
     }
 

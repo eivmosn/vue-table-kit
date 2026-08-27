@@ -9,7 +9,7 @@ import type {
 } from '../interface'
 import { createTreeMate } from 'treemate'
 import { useMemo } from 'vooks'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 
 function findSelectionColumn(columns: TableColumn[]): TableSelectionColumn | null {
   for (const column of columns) {
@@ -27,12 +27,71 @@ function findSelectionColumn(columns: TableColumn[]): TableSelectionColumn | nul
 
 export function useTableData(props: DataTableSetupProps) {
   const selectionColumnRef = computed(() => findSelectionColumn(props.columns))
-  const treeMateRef = computed(() => createTreeMate<InternalRowData>(props.data, {
-    ignoreEmptyChildren: true,
-    getKey: props.rowKey,
-    getChildren: rowData => rowData[props.childrenKey],
-    getDisabled: rowData => selectionColumnRef.value?.disabled?.(rowData) === true
-  }))
+  /**
+   * Only the tree structure is relevant to TreeMate.  Keeping this source
+   * separate from expandedRowKeys is important: expanding a row changes the
+   * flattened display list, but it does not change the tree model itself.
+   * Reading the complete reactive data object from a computed TreeMate model
+   * made Vue invalidate and rebuild 30k nodes during every expand/collapse.
+   */
+  const treeStructureRef = computed(() => {
+    const data = props.data
+    const getKey = props.rowKey
+    const childrenKey = props.childrenKey
+    return data.map(row => [
+      getKey ? getKey(row) : row.key,
+      row[childrenKey],
+      // Track in-place lazy-loading operations such as `children.push(...)`
+      // in addition to the common `row.children = nextChildren` assignment.
+      row[childrenKey]?.length ?? 0
+    ] as const)
+  })
+
+  function createTreeMateModel() {
+    return createTreeMate<InternalRowData>(props.data, {
+      ignoreEmptyChildren: true,
+      getKey: props.rowKey,
+      getChildren: rowData => rowData[props.childrenKey],
+      getDisabled: rowData => selectionColumnRef.value?.disabled?.(rowData) === true
+    })
+  }
+
+  // Keep the model stable while only expandedRowKeys changes. The structural
+  // source still invalidates when rows are replaced, keys change, or a row's
+  // children reference is assigned (the usual lazy-load path).
+  const treeMateStateRef = shallowRef(createTreeMateModel())
+  let previousTreeStructure = treeStructureRef.value
+  watch(
+    [treeStructureRef, () => props.data, () => props.childrenKey, selectionColumnRef],
+    ([nextTreeStructure, nextData], [lastTreeStructure, lastData]) => {
+      if (nextData !== lastData) {
+        previousTreeStructure = nextTreeStructure
+        treeMateStateRef.value = createTreeMateModel()
+        return
+      }
+      // An inline rowKey function is commonly recreated by the parent on
+      // every render. Compare the actual keys/children instead of treating
+      // that function identity change as a tree change.
+      const previous = lastTreeStructure ?? previousTreeStructure
+      if (
+        nextTreeStructure.length === previous.length
+        && nextTreeStructure.every((entry, index) => {
+          const oldEntry = previous[index]
+          return oldEntry !== undefined
+            && entry[0] === oldEntry[0]
+            && entry[1] === oldEntry[1]
+            && entry[2] === oldEntry[2]
+        })
+      ) {
+        previousTreeStructure = nextTreeStructure
+        return
+      }
+      previousTreeStructure = nextTreeStructure
+      treeMateStateRef.value = createTreeMateModel()
+    },
+    { flush: 'sync' }
+  )
+  const treeMateRef = computed(() => treeMateStateRef.value)
   const childTriggerColIndexRef = useMemo<number>(() => {
     let firstContentfulColIndex: number | null = null
     for (let index = 0; index < props.columns.length; index++) {

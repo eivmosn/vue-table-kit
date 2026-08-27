@@ -106,20 +106,42 @@ function flattenRows(
 export function useBodyData(
   options: UseBodyDataOptions
 ): ComputedRef<BodyDataInfo> {
+  // The root list and its striping do not change when only expanded keys do.
+  // Reuse this 30k-entry projection across expand/collapse renders.
+  let cachedPaginatedNodes: TmNode[] | undefined
+  let cachedStriped: boolean | undefined
+  let cachedPaginatedData: NormalRowRenderInfo[] | undefined
+  let cachedHasChildren = false
+
   return computed(() => {
     const paginatedNodes = options.paginatedDataRef.value
     const striped = options.stripedRef.value
     let hasChildren = false
-    const paginatedData = paginatedNodes.map((tmNode, index) => {
-      if (!tmNode.isLeaf)
-        hasChildren = true
-      return {
-        tmNode,
-        key: tmNode.key,
-        striped: striped && index % 2 === 1,
-        index
-      }
-    })
+    let paginatedData: NormalRowRenderInfo[]
+    if (
+      paginatedNodes === cachedPaginatedNodes
+      && striped === cachedStriped
+      && cachedPaginatedData !== undefined
+    ) {
+      paginatedData = cachedPaginatedData
+      hasChildren = cachedHasChildren
+    }
+    else {
+      paginatedData = paginatedNodes.map((tmNode, index) => {
+        if (!tmNode.isLeaf)
+          hasChildren = true
+        return {
+          tmNode,
+          key: tmNode.key,
+          striped: striped && index % 2 === 1,
+          index
+        }
+      })
+      cachedPaginatedNodes = paginatedNodes
+      cachedStriped = striped
+      cachedPaginatedData = paginatedData
+      cachedHasChildren = hasChildren
+    }
     const expandedRowKeySet = new Set(options.expandedRowKeysRef.value)
     const flattenedTreeData = hasChildren
       ? flattenRows(paginatedData, expandedRowKeySet)
