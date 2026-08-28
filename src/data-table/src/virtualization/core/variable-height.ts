@@ -47,7 +47,7 @@ export class VariableHeightIndex {
    */
   rebuild(length: number, getKey: (index: number) => string | number): void {
     const tree = new FinweckTree(length, this.baseSize)
-    const deltas = Array.from({ length }, () => 0)
+    const deltas = Array.from({ length }).fill(0) as number[]
     const activeKeys = new Set<string | number>()
     for (let index = 0; index < length; index++) {
       const key = getKey(index)

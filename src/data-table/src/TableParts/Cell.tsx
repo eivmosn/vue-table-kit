@@ -7,11 +7,10 @@ import type {
   SummaryRowData,
   TableBaseColumn
 } from '../interface'
-import { get } from 'lodash-es'
 import { h } from 'vue'
 import Ellipsis from '../../../ellipsis/src/Ellipsis'
 import { renderTagCell } from '../cell-types/tag'
-import { getSummaryCell } from '../utils'
+import { getColumnValue, getSummaryCell } from '../utils'
 
 interface RenderDataTableCellOptions {
   clsPrefix: string
@@ -107,7 +106,7 @@ export function renderDataTableCell(
     }
     else if (cellType === 'tag' && (!isEditing || !editorSlot)) {
       const context: DataTableCellTypeContext = {
-        value: get(row, key),
+        value: getColumnValue(row, key),
         rowData: row,
         rowIndex: index,
         column,
@@ -119,14 +118,16 @@ export function renderDataTableCell(
       cell = renderTagCell(context, options, clsPrefix)
     }
     else {
-      cell = renderCell ? renderCell(get(row, key), row, column) : get(row, key)
+      const value = getColumnValue(row, key)
+      cell = renderCell ? renderCell(value, row, column) : value as VNodeChild
     }
   }
   else if (isSummary) {
     cell = getSummaryCell(row as SummaryRowData, column)?.value
   }
   else {
-    cell = renderCell ? renderCell(get(row, key), row, column) : get(row, key)
+    const value = getColumnValue(row, key)
+    cell = renderCell ? renderCell(value, row, column) : value as VNodeChild
   }
   if (!ellipsis)
     return cell

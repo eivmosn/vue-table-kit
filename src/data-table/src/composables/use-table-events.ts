@@ -9,9 +9,9 @@ import type {
   TableColumn
 } from '../interface'
 import type { TreeRowPath } from '../row-drag/interface'
-import { get } from 'lodash-es'
 import { computed } from 'vue'
 import { call } from '../../../_utils'
+import { getColumnValue } from '../utils'
 import {
   insertRowAbove,
   insertRowBelow,
@@ -257,7 +257,7 @@ export function useTableEvents(options: UseTableEventsOptions): {
                 event,
                 info,
                 buildCellActions(info),
-                () => get(info.rowData, info.columnKey)
+                () => getColumnValue(info.rowData, info.columnKey)
               )
             )
           }

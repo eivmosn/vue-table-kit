@@ -14,7 +14,7 @@ import {
   moveTreeNodeToTop,
   moveTreeNodeUp
 } from '../src/composables/row-operations'
-import { extractNumeric, groupConditionalStyles, resolveConditionalStyle } from '../src/utils'
+import { extractNumeric, getColumnValue, groupConditionalStyles, resolveConditionalStyle } from '../src/utils'
 
 function flatData(): RowData[] {
   return [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]
@@ -228,6 +228,36 @@ describe('extractNumeric 数值提取', () => {
     expect(extractNumeric(null)).toBeNull()
     expect(extractNumeric(undefined)).toBeUndefined()
     expect(extractNumeric({ a: 1 })).toEqual({ a: 1 })
+  })
+})
+
+describe('getColumnValue 列字段读取', () => {
+  it('读取普通字段和数字字段', () => {
+    const row = { name: 'Alice', 0: 'first' }
+    expect(getColumnValue(row, 'name')).toBe('Alice')
+    expect(getColumnValue(row, 0)).toBe('first')
+  })
+
+  it('读取点号和数组下标路径', () => {
+    const row = {
+      user: { profile: { name: 'Alice' } },
+      items: [{ price: 12 }]
+    }
+    expect(getColumnValue(row, 'user.profile.name')).toBe('Alice')
+    expect(getColumnValue(row, 'items[0].price')).toBe(12)
+  })
+
+  it('直接字段名优先于嵌套路径', () => {
+    const row = {
+      'user.name': 'literal',
+      user: { name: 'nested' }
+    }
+    expect(getColumnValue(row, 'user.name')).toBe('literal')
+  })
+
+  it('中间节点为空或字段不存在时返回 undefined', () => {
+    expect(getColumnValue({ user: null }, 'user.name')).toBeUndefined()
+    expect(getColumnValue({}, 'user.name')).toBeUndefined()
   })
 })
 
