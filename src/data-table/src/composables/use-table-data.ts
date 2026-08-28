@@ -7,7 +7,6 @@ import type {
   TableColumn,
   TableSelectionColumn
 } from '../interface'
-import { useMemo } from 'vooks'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { createTreeMate } from '../../../tree/src'
 
@@ -105,7 +104,7 @@ export function useTableData(props: DataTableSetupProps) {
     { flush: 'sync' }
   )
   const treeMateRef = computed(() => treeMateStateRef.value)
-  const childTriggerColIndexRef = useMemo<number>(() => {
+  const childTriggerColIndexRef = computed<number>(() => {
     let firstContentfulColIndex: number | null = null
     for (let index = 0; index < props.columns.length; index++) {
       const column = props.columns[index]

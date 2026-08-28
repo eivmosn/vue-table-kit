@@ -6,15 +6,15 @@ import type {
   InternalRowData,
   RowKey
 } from '../interface'
-import { useMemo, useMergedState } from 'vooks'
-import { ref, toRef } from 'vue'
+import { useMergedState } from 'vooks'
+import { computed, ref, toRef } from 'vue'
 import { call, warn } from '../../../_utils'
 
 export function useExpand(
   props: DataTableSetupProps,
   treeMateRef: Ref<TreeMate<InternalRowData, InternalRowData, InternalRowData>>
 ) {
-  const renderExpandRef = useMemo(() => {
+  const renderExpandRef = computed(() => {
     for (const col of props.columns) {
       if (col.type === 'expand') {
         if (__DEV__ && !col.renderExpand) {
@@ -27,7 +27,7 @@ export function useExpand(
       }
     }
   })
-  const expandableRef = useMemo(() => {
+  const expandableRef = computed(() => {
     // It's not reactive
     let expandable: Expandable<any> | undefined
     for (const col of props.columns) {

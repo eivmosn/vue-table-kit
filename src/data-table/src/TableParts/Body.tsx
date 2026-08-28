@@ -17,9 +17,7 @@ import type {
   TmNode
 } from '../interface'
 import type { VirtualListInst } from '../virtualization'
-import { get } from 'lodash-es'
 import { pxfy, repeat } from 'seemly'
-import { useMemo } from 'vooks'
 import {
   computed,
   defineComponent,
@@ -40,7 +38,7 @@ import { useRowDrag } from '../composables/use-row-drag'
 import { useTableEvents } from '../composables/use-table-events'
 import { useTableSpanLayout } from '../composables/use-table-span'
 import { dataTableInjectionKey } from '../interface'
-import { createRowClassName, createTreeRowPath, getSummaryCell, groupConditionalStyles, isShowLineColumn, resolveConditionalStyle } from '../utils'
+import { createRowClassName, createTreeRowPath, getColumnValue, getSummaryCell, groupConditionalStyles, isShowLineColumn, resolveConditionalStyle } from '../utils'
 import {
   getViewportStartIndex,
   notifyRowHeightChange,
@@ -193,8 +191,8 @@ export default defineComponent({
     const virtualListRef = ref<VirtualListInst | null>(null)
     let virtualListContentResizeObserver: ResizeObserver | undefined
     const emptyElRef = ref<HTMLElement | null>(null)
-    const emptyRef = useMemo(() => paginatedDataRef.value.length === 0)
-    const shouldDisplayVirtualListRef = useMemo(
+    const emptyRef = computed(() => paginatedDataRef.value.length === 0)
+    const shouldDisplayVirtualListRef = computed(
       () => virtualScrollRef.value && !emptyRef.value
     )
     let lastSelectedKey: string | number = ''
@@ -696,6 +694,13 @@ export default defineComponent({
               rightFixedCount: rightFixedColsCount
             } = this.virtualColumnLayout
 
+            // 同一次正文渲染中，所有可见行使用相同的横向列窗口。
+            // resolveWindow 自身已有跨渲染缓存，这里再避免每行一次函数调用，
+            // 同时保持 start/end 变化时的安全回退。
+            let renderWindowStart = -1
+            let renderWindowEnd = -1
+            let renderWindow: ReturnType<typeof resolveWindow> | undefined
+
             const renderRow = ({
               // Normal
               rowInfo,
@@ -783,7 +788,16 @@ export default defineComponent({
               let renderedCenterEnd = centerColumnEnd
               let iteratedCols: readonly ColItem[] = cols
               if (isVirtualX) {
-                const columnWindow = resolveWindow(startColIndex, endColIndex)
+                if (
+                  renderWindow === undefined
+                  || renderWindowStart !== startColIndex
+                  || renderWindowEnd !== endColIndex
+                ) {
+                  renderWindow = resolveWindow(startColIndex, endColIndex)
+                  renderWindowStart = startColIndex
+                  renderWindowEnd = endColIndex
+                }
+                const columnWindow = renderWindow
                 const windowColumns = columnWindow.columns
                 const windowCenterStart = Math.max(
                   centerColumnStart,
@@ -939,7 +953,7 @@ export default defineComponent({
                         columnKey: colKey,
                         // 响应式 getter：数据变化时实时取最新值
                         get value() {
-                          return get(cellRowData, colKey)
+                          return getColumnValue(cellRowData, colKey)
                         },
                         level: (cellTmNode as TmNode).level,
                         isLeaf: (cellTmNode as TmNode).isLeaf

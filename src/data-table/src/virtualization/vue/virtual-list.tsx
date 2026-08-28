@@ -7,7 +7,6 @@ import type {
   VirtualListScrollToOptions
 } from '../types'
 import { beforeNextFrameOnce, depx, pxfy } from 'seemly'
-import { useMemo } from 'vooks'
 import {
   computed,
   defineComponent,
@@ -100,7 +99,7 @@ export default defineComponent({
   setup(props) {
     useStyle('-virtual-list', style)
 
-    const totalWidthRef = useMemo(() => {
+    const totalWidthRef = computed(() => {
       if (props.renderCol == null && props.renderItemWithCols == null)
         return undefined
       if (props.columns.length === 0)
@@ -159,7 +158,7 @@ export default defineComponent({
     )
 
     const scrollTopRef = ref(0)
-    const startIndexRef = useMemo(() => {
+    const startIndexRef = computed(() => {
       // 依赖 heightVersion，结构/尺寸变化时强制重算窗口
       void heightVersionRef.value
       return Math.max(

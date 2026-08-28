@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, PropType, Ref } from 'vue'
 import type { MaybeArray } from '../../_utils'
-import { useMemo, useMergedState } from 'vooks'
+import { useMergedState } from 'vooks'
 import { computed, ref, toRef, watchEffect } from 'vue'
 import { call, warnOnce } from '../../_utils'
 import { namespace } from '../../_utils/cssr'
@@ -65,10 +65,10 @@ function setup(props: ExtractPropTypes<typeof radioBaseProps>): UseRadio {
     controlledCheckedRef,
     uncontrolledCheckedRef
   )
-  const renderSafeCheckedRef = useMemo(() => {
+  const renderSafeCheckedRef = computed(() => {
     return mergedCheckedRef.value
   })
-  const mergedNameRef = useMemo(() => props.name)
+  const mergedNameRef = computed(() => props.name)
   const focusRef = ref(false)
   function doUpdateChecked(): void {
     const { onUpdateChecked, 'onUpdate:checked': _onUpdateChecked } = props

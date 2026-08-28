@@ -3,7 +3,7 @@ import type { MaybeArray } from '../../_utils'
 import type { CheckboxTheme } from '../styles'
 import { on } from 'evtd'
 import { createId } from 'seemly'
-import { useMemo, useMergedState } from 'vooks'
+import { useMergedState } from 'vooks'
 import {
   computed,
   defineComponent,
@@ -99,7 +99,7 @@ export default defineComponent({
       controlledCheckedRef,
       uncontrolledCheckedRef
     )
-    const renderedCheckedRef = useMemo(() => {
+    const renderedCheckedRef = computed(() => {
       return mergedCheckedRef.value === props.checkedValue
     })
     const mergedDisabledRef = computed(() => props.disabled ?? false)
