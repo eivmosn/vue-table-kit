@@ -35,14 +35,12 @@ export const columnResizeIndicatorStyle = cB('data-table-resize-indicator', `
   z-index: 4000;
 `, [
   cE('label', `
-    position: absolute;
-    top: 50%;
-    right: 8px;
+    position: fixed;
     padding: 3px 8px;
     border-radius: 3px;
     font-size: var(--i-font-size);
     line-height: 20px;
     white-space: nowrap;
-    transform: translateY(-50%);
+    pointer-events: none;
   `)
 ])
