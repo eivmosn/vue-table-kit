@@ -31,7 +31,7 @@ function statusTagType(value: unknown): DataTableTagType {
 }
 
 // 性能验证：3 万行 × 200 列
-const ROW_COUNT = 20000
+const ROW_COUNT = 120
 const DATA_COLUMN_COUNT = 100
 
 /** 生成一行数据，包含 200 个动态字段 c0..c199 */
@@ -75,10 +75,10 @@ const dataColumns: DataTableColumns<Row> = Array.from({ length: DATA_COLUMN_COUN
 }))
 
 const columns: DataTableColumns<Row> = [
-  { type: 'index', title: '序号', fixed: 'left', draggable: true, draggableText(_, rowIndex) {
-    return `${rowIndex}`
-  }, },
-  { type: 'selection', fixed: 'left', multiple: true },
+  // { type: 'index', title: '序号', fixed: 'left', draggable: true, draggableText(_, rowIndex) {
+  //   return `${rowIndex}`
+  // }, },
+  // { type: 'selection', fixed: 'left', multiple: true },
   { title: '任务名称', key: 'name', width: 220, resizable: true },
   {
     title: '状态',
@@ -189,6 +189,10 @@ const conditionalStyles: ConditionalStyleRule<Row>[] = [
   //   style: { fontWeight: 'bold', color: '#1677ff' }
   // }
 ]
+
+function loadMore() {
+  console.warn('bottom')
+}
 </script>
 
 <template>
@@ -216,6 +220,7 @@ const conditionalStyles: ConditionalStyleRule<Row>[] = [
         :dark="darkMode"
         :min-row-height="32"
         @contextmenu="contextmenu"
+        @scroll-bottom="loadMore"
       >
         <template #status-editor="{ rowData }">
           <input v-model="rowData.status" style="width: 100%;">
