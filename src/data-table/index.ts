@@ -4,6 +4,7 @@ export { dataTableProps } from './src/interface'
 export type {
   ConditionalStyleContext,
   ConditionalStyleRule,
+  DataTableAutoScrollOptions,
   TableBaseColumn as DataTableBaseColumn,
   DataTableCellContextmenuParams,
   DataTableCellEventHandler,

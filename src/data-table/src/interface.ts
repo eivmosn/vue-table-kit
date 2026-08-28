@@ -26,6 +26,10 @@ import type { VirtualColumnLayout } from './virtualization/core/column-window'
 import { createInjectionKey } from '../../_utils'
 
 export const dataTableProps = {
+  autoScroll: {
+    type: [Boolean, Object] as PropType<boolean | DataTableAutoScrollOptions>,
+    default: false
+  },
   themeOverrides: Object as PropType<DataTableThemeOverrides>,
   dark: Boolean,
   onUnstableColumnResize: Function as PropType<
@@ -175,6 +179,14 @@ export const dataTableProps = {
   },
   onScroll: Function as PropType<(e: Event) => void>
 } as const
+
+/** 自动纵向滚动配置。speed 为滚动间隔（毫秒），scrollTop 为每次滚动像素。 */
+export interface DataTableAutoScrollOptions {
+  speed?: number
+  scrollTop?: number
+  loop?: boolean
+  hoverable?: boolean
+}
 
 export interface DataTableCellSlotProps<T = InternalRowData> {
   rowData: T

@@ -9,6 +9,7 @@ import type { ScrollbarInst } from '../../../_internal'
 import type { RowRenderInfo } from '../composables/use-body-data'
 import type { ColItem } from '../composables/use-group-header'
 import type {
+  DataTableAutoScrollOptions,
   MainTableBodyRef,
   RowData,
   RowKey,
@@ -26,6 +27,7 @@ import {
   inject,
   mergeProps,
   nextTick,
+  onMounted,
   onUnmounted,
   ref,
   watch
@@ -261,6 +263,122 @@ export default defineComponent({
       { flush: 'post' }
     )
     onUnmounted(() => virtualListContentResizeObserver?.disconnect())
+
+    const autoScrollOptionsRef = computed(() => {
+      const value = dataTableProps.autoScroll
+      if (!value)
+        return null
+      const options = value === true ? {} : value as DataTableAutoScrollOptions
+      return {
+        speed: Math.max(1, options.speed ?? 1200),
+        scrollTop: Math.max(0, options.scrollTop ?? 40),
+        loop: options.loop ?? false,
+        hoverable: options.hoverable ?? true
+      }
+    })
+    let autoScrollFrame: number | null = null
+    let autoScrollLastTime = 0
+    let autoScrollPaused = false
+    let autoScrollLoopResetPending = false
+    let autoScrollContainer: HTMLElement | null = null
+
+    function removeAutoScrollHoverListeners(): void {
+      if (!autoScrollContainer)
+        return
+      autoScrollContainer.removeEventListener('mouseenter', pauseAutoScroll)
+      autoScrollContainer.removeEventListener('mouseleave', resumeAutoScroll)
+      autoScrollContainer = null
+    }
+    function pauseAutoScroll(): void {
+      autoScrollPaused = true
+    }
+    function resumeAutoScroll(): void {
+      autoScrollPaused = false
+    }
+    function stopAutoScroll(): void {
+      if (autoScrollFrame !== null) {
+        cancelAnimationFrame(autoScrollFrame)
+        autoScrollFrame = null
+      }
+      autoScrollLastTime = 0
+      autoScrollLoopResetPending = false
+      removeAutoScrollHoverListeners()
+    }
+    function runAutoScroll(now: number): void {
+      const options = autoScrollOptionsRef.value
+      const container = autoScrollContainer
+      if (!options || !container) {
+        stopAutoScroll()
+        return
+      }
+      if (autoScrollLastTime === 0)
+        autoScrollLastTime = now
+      const elapsed = Math.min(100, now - autoScrollLastTime)
+      autoScrollLastTime = now
+      // Give the virtual list one paint cycle to reconcile its top window
+      // after looping, otherwise the reset and the next movement can flash.
+      if (autoScrollLoopResetPending) {
+        autoScrollLoopResetPending = false
+        autoScrollFrame = requestAnimationFrame(runAutoScroll)
+        return
+      }
+      if (!autoScrollPaused && options.scrollTop > 0) {
+        const maxScrollTop = container.scrollHeight - container.clientHeight
+        if (maxScrollTop <= 0) {
+          if (!options.loop) {
+            stopAutoScroll()
+            return
+          }
+        }
+        else {
+          // Interpolate the configured step over its interval so scrolling is
+          // continuous instead of jumping once every `speed` milliseconds.
+          const distance = options.scrollTop * elapsed / options.speed
+          const nextScrollTop = container.scrollTop + distance
+          if (nextScrollTop >= maxScrollTop) {
+            if (options.loop) {
+              container.scrollTop = 0
+              autoScrollLoopResetPending = true
+            }
+            else {
+              container.scrollTop = maxScrollTop
+              stopAutoScroll()
+              return
+            }
+          }
+          else {
+            container.scrollTop = nextScrollTop
+          }
+        }
+      }
+      autoScrollFrame = requestAnimationFrame(runAutoScroll)
+    }
+    function startAutoScroll(): void {
+      stopAutoScroll()
+      if (!autoScrollOptionsRef.value || typeof window === 'undefined')
+        return
+      const container = getScrollContainer()
+      if (!container)
+        return
+      autoScrollContainer = container
+      autoScrollPaused = false
+      if (autoScrollOptionsRef.value.hoverable) {
+        container.addEventListener('mouseenter', pauseAutoScroll)
+        container.addEventListener('mouseleave', resumeAutoScroll)
+      }
+      autoScrollFrame = requestAnimationFrame(runAutoScroll)
+    }
+    watch(
+      [autoScrollOptionsRef, scrollbarInstRef, shouldDisplayVirtualListRef],
+      () => {
+        void nextTick(startAutoScroll)
+      },
+      { deep: true, flush: 'post', immediate: true }
+    )
+    onMounted(() => {
+      void nextTick(startAutoScroll)
+    })
+    onUnmounted(stopAutoScroll)
 
     // showLine 延伸线的空白高度：body 底部减内容底部，供末行伪元素延伸
     const showLineGapRef = ref(0)
