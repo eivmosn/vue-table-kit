@@ -154,6 +154,8 @@ export const dataTableProps = {
   renderExpandIcon: Function as PropType<RenderExpandIcon>,
   spinProps: Object as PropType<DataTableSpinProps>,
   onLoad: Function as PropType<DataTableOnLoad>,
+  // 纵向滚动到底部（进入底部的那一刻）触发；已到底后横向滚动不会重复触发
+  onScrollBottom: Function as PropType<() => void>,
   'onUpdate:checkedRowKeys': [Function, Array] as PropType<
     MaybeArray<OnUpdateCheckedRowKeys>
   >,

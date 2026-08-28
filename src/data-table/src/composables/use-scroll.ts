@@ -256,6 +256,14 @@ export function useScroll(
         && body.scrollTop + body.clientHeight >= body.scrollHeight - 1
   }
 
+  // 纵向滚动到底的「上升沿」触发 onScrollBottom：只在从未到底跃迁到到底时触发
+  // 一次。已到底后，横向滚动仅改变 scrollLeft，scrollTop 不变，syncBodyVerticalScrollState
+  // 仍写入 true，shallowRef 值相等 -> watch 不触发，因此不会重复回调。
+  watch(bodyVerticalScrollAtBottomRef, (atBottom) => {
+    if (atBottom)
+      props.onScrollBottom?.()
+  })
+
   function handleTableHeaderScroll(): void {
     if (scrollPartRef.value !== 'body') {
       beforeNextFrameOnce(syncScrollState)
