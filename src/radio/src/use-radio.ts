@@ -1,8 +1,8 @@
 import type { ExtractPropTypes, PropType, Ref } from 'vue'
 import type { MaybeArray } from '../../_utils'
 import { useMergedState } from 'vooks'
-import { computed, ref, toRef, watchEffect } from 'vue'
-import { call, warnOnce } from '../../_utils'
+import { computed, ref, toRef } from 'vue'
+import { call } from '../../_utils'
 import { namespace } from '../../_utils/cssr'
 
 export const radioBaseProps = {
@@ -25,12 +25,7 @@ export const radioBaseProps = {
   >,
   'onUpdate:checked': [Function, Array] as PropType<
     undefined | MaybeArray<(value: boolean) => void>
-  >,
-  // deprecated
-  checkedValue: {
-    type: Boolean as PropType<boolean | undefined>,
-    default: undefined
-  }
+  >
 } as const
 
 export interface UseRadio {
@@ -46,16 +41,6 @@ export interface UseRadio {
 }
 
 function setup(props: ExtractPropTypes<typeof radioBaseProps>): UseRadio {
-  if (__DEV__) {
-    watchEffect(() => {
-      if (props.checkedValue !== undefined) {
-        warnOnce(
-          'radio',
-          '`checked-value` is deprecated, please use `checked` instead.'
-        )
-      }
-    })
-  }
   const mergedClsPrefixRef = computed(() => namespace)
   const mergedDisabledRef = computed(() => props.disabled ?? false)
   const inputRef = ref<HTMLInputElement | null>(null)

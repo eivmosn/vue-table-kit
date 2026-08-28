@@ -1353,7 +1353,13 @@ export default defineComponent({
                   onResize={this.handleVirtualListResize}
                   onScroll={this.handleVirtualListScroll}
                   itemsStyle={contentStyle}
-                  itemResizable={!virtualScrollX || heightForRow === undefined}
+                  // Virtual rows must be measured whenever no explicit row-height
+                  // function is provided.  Disabling measurement for horizontal
+                  // virtualization makes the list assume `minRowHeight` while
+                  // table cells use their natural height, so the translated
+                  // virtual window drifts from the real rows after fast scrolling
+                  // (most visible at fixed-column boundaries).
+                  itemResizable={heightForRow === undefined}
                   columns={cols}
                   renderItemWithCols={
                     virtualScrollX

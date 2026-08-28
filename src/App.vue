@@ -31,8 +31,8 @@ function statusTagType(value: unknown): DataTableTagType {
 }
 
 // 性能验证：3 万行 × 200 列
-const ROW_COUNT = 30000
-const DATA_COLUMN_COUNT = 200
+const ROW_COUNT = 20000
+const DATA_COLUMN_COUNT = 100
 
 /** 生成一行数据，包含 200 个动态字段 c0..c199 */
 function makeRow(index: number): Row {
@@ -64,7 +64,7 @@ function makeRow(index: number): Row {
   return base
 }
 
-const rows = ref<Row[]>(Array.from({ length: ROW_COUNT }, (_, index) => makeRow(index)))
+const rows = Array.from({ length: ROW_COUNT }, (_, index) => makeRow(index))
 
 // 生成 200 个普通数据列（对应 c0..c199 字段）
 const dataColumns: DataTableColumns<Row> = Array.from({ length: DATA_COLUMN_COUNT }, (_, i) => ({
@@ -75,10 +75,10 @@ const dataColumns: DataTableColumns<Row> = Array.from({ length: DATA_COLUMN_COUN
 }))
 
 const columns: DataTableColumns<Row> = [
-  { type: 'selection', fixed: 'left', multiple: false },
   { type: 'index', title: '序号', fixed: 'left', draggable: true, draggableText(_, rowIndex) {
     return `${rowIndex}`
   }, },
+  { type: 'selection', fixed: 'left', multiple: true },
   { title: '任务名称', key: 'name', width: 220, resizable: true },
   {
     title: '状态',
@@ -109,38 +109,39 @@ const columns: DataTableColumns<Row> = [
 ]
 
 const tableProps = {
-  striped: true,
-  // bordered: false,
+  striped: false,
+  bordered: true,
   singleLine: false,
   virtualScroll: true,
   // defaultExpandAll: true,
-  summary: (tableData: Row[]): DataTableSummaryRow[] => [{
-    key: 'total',
-    position: 'fixed-bottom',
-    cells: {
-      selection: {
-        value: '合计',
-        colSpan: 2,
-        style: {
-          textAlign: 'center',
-          color: '#1677ff',
-          fontWeight: 500,
-        }
-      },
-      amount: {
-        value: `¥ ${tableData.reduce((sum: number, row: Row) => sum + row.amount, 0).toLocaleString()}`,
-        style: {
-          textAlign: 'right',
-          color: '#1677ff',
-          fontSize: '16px',
-          fontWeight: 500,
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden'
+  // singleColumn: true,
+  summary: (tableData: Row[]): DataTableSummaryRow[] => {
+    // console.log(tableData)
+    return [{
+      key: 'total',
+      position: 'fixed-bottom',
+      cells: {
+        selection: {
+          value: '合计',
+          colSpan: 2,
+          style: {
+            textAlign: 'center',
+            color: '#1677ff',
+          }
+        },
+        amount: {
+          value: `¥ ${tableData.reduce((sum: number, row: Row) => sum + row.amount, 0).toLocaleString()}`,
+          style: {
+            textAlign: 'right',
+            color: '#1677ff',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden'
+          }
         }
       }
-    }
-  }],
+    }]
+  },
   // minHeight: 560,
   maxHeight: 460,
   showLine: ['index', 'updatedAt']
@@ -181,12 +182,12 @@ const conditionalStyles: ConditionalStyleRule<Row>[] = [
     style: { backgroundColor: '#fff7e6' }
   },
   // 汇总：合计金额超过 30000 时加粗
-  {
-    scope: 'summary',
-    columnKey: 'amount',
-    match: ctx => (ctx.value ?? 0) > 30000,
-    style: { fontWeight: 'bold', color: '#1677ff' }
-  }
+  // {
+  //   scope: 'summary',
+  //   columnKey: 'amount',
+  //   match: ctx => (ctx.value ?? 0) > 30000,
+  //   style: { fontWeight: 'bold', color: '#1677ff' }
+  // }
 ]
 </script>
 
@@ -213,6 +214,7 @@ const conditionalStyles: ConditionalStyleRule<Row>[] = [
         edit-mode="row"
         :row-key="(row: Row) => row.id"
         :dark="darkMode"
+        :min-row-height="32"
         @contextmenu="contextmenu"
       >
         <template #status-editor="{ rowData }">

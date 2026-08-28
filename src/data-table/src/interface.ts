@@ -171,11 +171,7 @@ export const dataTableProps = {
     type: String as PropType<'cell' | 'row'>,
     default: 'cell'
   },
-  onScroll: Function as PropType<(e: Event) => void>,
-  // deprecated
-  onCheckedRowKeysChange: [Function, Array] as PropType<
-    MaybeArray<OnUpdateCheckedRowKeys> | undefined
-  >
+  onScroll: Function as PropType<(e: Event) => void>
 } as const
 
 export interface DataTableCellSlotProps<T = InternalRowData> {

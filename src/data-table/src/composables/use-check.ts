@@ -91,8 +91,7 @@ export function useCheck(
   ): void {
     const {
       'onUpdate:checkedRowKeys': _onUpdateCheckedRowKeys,
-      onUpdateCheckedRowKeys,
-      onCheckedRowKeysChange
+      onUpdateCheckedRowKeys
     } = props
     const rows: InternalRowData[] = []
     const {
@@ -107,9 +106,6 @@ export function useCheck(
     }
     if (onUpdateCheckedRowKeys) {
       call(onUpdateCheckedRowKeys, keys, rows, { row, action })
-    }
-    if (onCheckedRowKeysChange) {
-      call(onCheckedRowKeysChange, keys, rows, { row, action })
     }
     uncontrolledCheckedRowKeysRef.value = keys
   }

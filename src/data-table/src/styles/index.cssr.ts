@@ -297,7 +297,9 @@ export default c([
       border: none;
       background-color: var(--i-merged-td-color);
       color: var(--i-td-text-color);
-      border-bottom: 1px solid var(--i-merged-border-color);
+      /* Keep the separator inside the cell so it does not affect row layout. */
+      border-bottom: 0;
+      box-shadow: inset 0 -1px var(--i-merged-border-color);
       transition:
         box-shadow .3s var(--i-bezier),
         background-color .3s var(--i-bezier),
@@ -310,7 +312,7 @@ export default c([
         `)
       ]),
       cM('last-row', `
-        border-bottom: 0 solid var(--i-merged-border-color);
+        box-shadow: none;
       `),
       cM('show-line', 'position: relative;', [
         // fixed-left：线在右边框（朝向内容侧）
@@ -411,17 +413,36 @@ export default c([
     ]),
     cM('single-column', [
       cB('data-table-td', `
-        border-bottom: 0 solid var(--i-merged-border-color);
+        box-shadow: none;
       `, [
         c('&::after, &::before', `
           bottom: 0 !important;
         `)
       ])
     ]),
+    // `showLine` is a column divider extension; singleLine disables it too.
+    cM('single-line', [
+      cB('data-table-td', [
+        cM('show-line', [c('&::before', 'display: none;')]),
+        cM('show-line-left', [c('&::after', 'display: none;')])
+      ])
+    ]),
     cNotM('single-line', [
       cB('data-table-th', `
         border-right: 1px solid var(--i-merged-border-color);
       `, [
+        cM('fixed-right', [
+          c('&::before', `
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -1px;
+            width: 1px;
+            background-color: var(--i-merged-border-color);
+            pointer-events: none;
+          `)
+        ]),
         cM('last', `
           border-right: 0 solid var(--i-merged-border-color);
         `)
@@ -429,6 +450,18 @@ export default c([
       cB('data-table-td', `
         border-right: 1px solid var(--i-merged-border-color);
       `, [
+        cM('fixed-right', [
+          c('&::before', `
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -1px;
+            width: 1px;
+            background-color: var(--i-merged-border-color);
+            pointer-events: none;
+          `)
+        ]),
         cM('last-col', `
           border-right: 0 solid var(--i-merged-border-color);
         `)
@@ -451,7 +484,7 @@ export default c([
     cM('bottom-bordered', [
       cB('data-table-td', [
         cM('last-row', `
-          border-bottom: 1px solid var(--i-merged-border-color);
+          box-shadow: inset 0 -1px var(--i-merged-border-color);
         `)
       ])
     ]),
@@ -502,7 +535,7 @@ export default c([
       `),
       cB('data-table-td', [
         cM('last-row', `
-          border-bottom: 0 solid var(--i-merged-border-color);
+          box-shadow: none;
         `)
       ]),
       c('&::-webkit-scrollbar, &::-webkit-scrollbar-track-piece, &::-webkit-scrollbar-thumb', `
@@ -527,20 +560,6 @@ function createFixedColumnStyle(): CNode[] {
       right: 0;
       position: sticky;
       z-index: 1;
-    `, [
-      // 右固定列的左边界不能依赖滚动列的 border-right：滚动过程中
-      // 中间列会覆盖它，只有滚动到最右侧时才看得到。使用固定列自身
-      // 的伪元素绘制分隔线，确保任何 scrollLeft 下都可见。
-      c('&::before', `
-        content: '';
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: -1px;
-        width: 1px;
-        background-color: var(--i-merged-border-color);
-        pointer-events: none;
-      `)
-    ])
+    `)
   ]
 }

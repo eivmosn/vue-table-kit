@@ -16,12 +16,11 @@ import {
   provide,
   ref,
   toRef,
-  Transition,
-  watchEffect
+  Transition
 } from 'vue'
 import { BaseLoading } from '../../_internal'
 import { useTheme } from '../../_mixins'
-import { call, resolveSlot, warnOnce } from '../../_utils'
+import { call, resolveSlot } from '../../_utils'
 import { namespace } from '../../_utils/cssr'
 import { dataTableDark, dataTableLight } from '../styles'
 import { useAutoVirtualScroll } from './composables/use-auto-virtual-scroll'
@@ -45,17 +44,6 @@ export default defineComponent({
   props: dataTableProps,
   slots: Object as SlotsType<DataTableSlots>,
   setup(props, { slots }) {
-    if (__DEV__) {
-      watchEffect(() => {
-        if (props.onCheckedRowKeysChange !== undefined) {
-          warnOnce(
-            'data-table',
-            '`on-checked-row-keys-change` is deprecated, please use `on-update:checked-row-keys` instead.'
-          )
-        }
-      })
-    }
-
     const mergedBorderedRef = computed(() => props.bordered ?? true)
     const mergedClsPrefixRef = computed(() => namespace)
     const themeRef = useTheme(

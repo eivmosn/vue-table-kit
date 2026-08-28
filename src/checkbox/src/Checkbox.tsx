@@ -9,12 +9,11 @@ import {
   defineComponent,
   h,
   ref,
-  toRef,
-  watchEffect
+  toRef
 } from 'vue'
 import { IconSwitchTransition } from '../../_internal'
 import { useTheme } from '../../_mixins'
-import { call, resolveWrappedSlot, warnOnce } from '../../_utils'
+import { call, resolveWrappedSlot } from '../../_utils'
 import { namespace } from '../../_utils/cssr'
 import { checkboxLight } from '../styles'
 import renderCheckMark from './CheckMark'
@@ -72,25 +71,13 @@ export const checkboxProps = {
   >,
   onUpdateChecked: [Function, Array] as PropType<MaybeArray<OnUpdateChecked>>,
   // private
-  privateInsideTable: Boolean,
-  // deprecated
-  onChange: [Function, Array] as PropType<MaybeArray<OnUpdateChecked>>
+  privateInsideTable: Boolean
 }
 
 export default defineComponent({
   name: 'Checkbox',
   props: checkboxProps,
   setup(props) {
-    if (__DEV__) {
-      watchEffect(() => {
-        if (props.onChange) {
-          warnOnce(
-            'checkbox',
-            '`on-change` is deprecated, please use `on-update:checked` instead.'
-          )
-        }
-      })
-    }
     const selfRef = ref<HTMLDivElement | null>(null)
     const mergedClsPrefixRef = computed(() => namespace)
     const uncontrolledCheckedRef = ref(props.defaultChecked)
@@ -111,7 +98,6 @@ export default defineComponent({
     )
     function toggle(e: MouseEvent | KeyboardEvent): void {
       const {
-        onChange,
         'onUpdate:checked': _onUpdateCheck,
         onUpdateChecked
       } = props
@@ -122,8 +108,6 @@ export default defineComponent({
         call(_onUpdateCheck as OnUpdateCheckedImpl, nextChecked, e)
       if (onUpdateChecked)
         call(onUpdateChecked as OnUpdateCheckedImpl, nextChecked, e)
-      if (onChange)
-        call(onChange as OnUpdateCheckedImpl, nextChecked, e)
       uncontrolledCheckedRef.value = nextChecked
     }
     function handleClick(e: MouseEvent): void {
