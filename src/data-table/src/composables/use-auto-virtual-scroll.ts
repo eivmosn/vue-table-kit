@@ -1,5 +1,5 @@
-import type { TreeMate } from 'treemate'
 import type { ComputedRef, Ref } from 'vue'
+import type { TreeMate } from '../../../tree/src'
 import type { DataTableSetupProps, InternalRowData } from '../interface'
 import type { ColItem } from './use-group-header'
 import { computed } from 'vue'

@@ -5,7 +5,6 @@ import type {
   VirtualListRenderItemWithCols
 } from '../types'
 import { computed, provide, ref } from 'vue'
-import { FinweckTree } from '../core/finweck-tree'
 import { xScrollInjectionKey } from './context'
 
 /**
@@ -26,40 +25,46 @@ export function useXScroll(options: {
   const listWidthRef = ref(0)
   const scrollLeftRef = ref(0)
 
-  const xFinweckTreeRef = computed(() => {
+  const columnLeftsRef = computed(() => {
     const columns = columnsRef.value
-    if (columns.length === 0)
-      return null
-    const tree = new FinweckTree(columns.length, 0)
+    const lefts = new Float64Array(columns.length + 1)
     columns.forEach((column, index) => {
-      tree.add(index, column.width)
+      lefts[index + 1] = lefts[index] + column.width
     })
-    return tree
+    return lefts
   })
 
+  function getBound(lefts: Float64Array, threshold: number): number {
+    let low = 0
+    let high = lefts.length - 1
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2)
+      if (lefts[mid] <= threshold)
+        low = mid
+      else
+        high = mid - 1
+    }
+    return low
+  }
+
   const startIndexRef = computed(() => {
-    const tree = xFinweckTreeRef.value
-    if (tree !== null)
-      return Math.max(tree.getBound(scrollLeftRef.value) - 1, 0)
-    return 0
+    return Math.max(getBound(columnLeftsRef.value, scrollLeftRef.value) - 1, 0)
   })
 
   const endIndexRef = computed(() => {
-    const tree = xFinweckTreeRef.value
-    if (tree !== null) {
-      return Math.min(
-        tree.getBound(scrollLeftRef.value + listWidthRef.value) + 1,
-        columnsRef.value.length - 1
-      )
-    }
-    return 0
+    if (columnsRef.value.length === 0)
+      return 0
+    return Math.min(
+      getBound(
+        columnLeftsRef.value,
+        scrollLeftRef.value + listWidthRef.value
+      ) + 1,
+      columnsRef.value.length - 1
+    )
   })
 
   function getLeft(index: number): number {
-    const tree = xFinweckTreeRef.value
-    if (tree !== null)
-      return tree.sum(index)
-    return 0
+    return columnLeftsRef.value[index] ?? 0
   }
 
   provide(xScrollInjectionKey, {

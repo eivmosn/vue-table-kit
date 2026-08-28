@@ -7,9 +7,9 @@ import type {
   TableColumn,
   TableSelectionColumn
 } from '../interface'
-import { createTreeMate } from 'treemate'
 import { useMemo } from 'vooks'
 import { computed, ref, shallowRef, watch } from 'vue'
+import { createTreeMate } from '../../../tree/src'
 
 function findSelectionColumn(columns: TableColumn[]): TableSelectionColumn | null {
   for (const column of columns) {
@@ -38,13 +38,26 @@ export function useTableData(props: DataTableSetupProps) {
     const data = props.data
     const getKey = props.rowKey
     const childrenKey = props.childrenKey
-    return data.map(row => [
-      getKey ? getKey(row) : row.key,
-      row[childrenKey],
-      // Track in-place lazy-loading operations such as `children.push(...)`
-      // in addition to the common `row.children = nextChildren` assignment.
-      row[childrenKey]?.length ?? 0
-    ] as const)
+    const structure: Array<readonly [RowKey, unknown, number]> = []
+    // Read the complete structural shape (keys, child references and lengths)
+    // without touching unrelated row fields. This makes deep lazy-load and
+    // nested child replacement observable while remaining independent from
+    // expandedRowKeys, so expand/collapse does not rebuild TreeMate.
+    const stack: InternalRowData[] = data.slice().reverse()
+    while (stack.length) {
+      const row = stack.pop()!
+      const children = row[childrenKey] as InternalRowData[] | undefined
+      structure.push([
+        (getKey ? getKey(row) : row.key) as RowKey,
+        children,
+        children?.length ?? 0
+      ])
+      if (Array.isArray(children) && children.length) {
+        for (let index = children.length - 1; index >= 0; index--)
+          stack.push(children[index])
+      }
+    }
+    return structure
   })
 
   function createTreeMateModel() {

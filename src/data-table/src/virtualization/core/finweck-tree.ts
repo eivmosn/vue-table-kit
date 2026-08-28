@@ -34,6 +34,24 @@ export class FinweckTree {
   }
 
   /**
+   * 用每项相对基线的增量线性重建树。相比逐项 add 的 O(n log n)，
+   * 该方法先写入叶值再累加父节点，整体为 O(n)。
+   */
+  rebuild(deltas: readonly number[]): void {
+    if (deltas.length !== this.length)
+      throw new Error('[FinweckTree.rebuild]: length mismatch.')
+    const { tree, length } = this
+    tree.fill(0)
+    for (let index = 0; index < length; index++)
+      tree[index + 1] = deltas[index] ?? 0
+    for (let index = 1; index <= length; index++) {
+      const parent = index + lowBit(index)
+      if (parent <= length)
+        tree[parent] += tree[index]
+    }
+  }
+
+  /**
    * 给第 index 个元素（从 0 开始）增加 n。
    */
   add(index: number, n: number): void {
@@ -79,27 +97,27 @@ export class FinweckTree {
    * 实现为对 sum 的二分查找，复杂度 O(log n * log n)。
    */
   getBound(threshold: number): number {
-    let left = 0
-    let right = this.length
-    while (right > left) {
-      const mid = Math.floor((left + right) / 2)
-      const sumMid = this.sum(mid)
-      if (sumMid > threshold) {
-        right = mid
-        continue
-      }
-      if (sumMid < threshold) {
-        if (left === mid) {
-          if (this.sum(left + 1) <= threshold)
-            return left + 1
-          return mid
+    // Fenwick lower-bound in O(log n). `tree` stores only deltas from the
+    // baseline, so the candidate prefix is `next * baseline + deltaSum`.
+    if (threshold < 0 || this.length === 0)
+      return 0
+    let index = 0
+    let deltaSum = 0
+    let bit = 1
+    while ((bit << 1) <= this.length)
+      bit <<= 1
+    const { tree, baseline, length } = this
+    while (bit !== 0) {
+      const next = index + bit
+      if (next <= length) {
+        const candidate = next * baseline + deltaSum + tree[next]
+        if (candidate <= threshold) {
+          index = next
+          deltaSum += tree[next]
         }
-        left = mid
       }
-      else {
-        return mid
-      }
+      bit >>= 1
     }
-    return left
+    return index
   }
 }

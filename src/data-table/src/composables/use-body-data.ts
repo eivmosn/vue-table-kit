@@ -50,7 +50,6 @@ export interface BodyDataInfo {
   hasChildren: boolean
   paginatedData: NormalRowRenderInfo[]
   rowDragEnabled: boolean
-  rowIndexToKey: Record<number, RowKey>
   visibleRowNumberMap: Map<RowKey, number>
 }
 
@@ -146,10 +145,15 @@ export function useBodyData(
     const flattenedTreeData = hasChildren
       ? flattenRows(paginatedData, expandedRowKeySet)
       : paginatedData
+    const needsVisibleRowNumber = options.colsRef.value.some(
+      ({ column }) => column.type === 'index'
+    )
     const visibleRowNumberMap = new Map<RowKey, number>()
-    flattenedTreeData.forEach((rowInfo, index) => {
-      visibleRowNumberMap.set(rowInfo.key, index + 1)
-    })
+    if (needsVisibleRowNumber) {
+      flattenedTreeData.forEach((rowInfo, index) => {
+        visibleRowNumberMap.set(rowInfo.key, index + 1)
+      })
+    }
     let mergedData: RowRenderInfo[] = flattenedTreeData
     const summaryRows = options.summaryRowsRef.value
     const renderedTopSummaryRows: RowRenderInfo[] = summaryRows.top.map(
@@ -198,10 +202,6 @@ export function useBodyData(
         displayedData.push(rowInfo)
       }
     })
-    const rowIndexToKey: Record<number, RowKey> = {}
-    paginatedNodes.forEach(({ key }, rowIndex) => {
-      rowIndexToKey[rowIndex] = key
-    })
     return {
       displayedData,
       hasChildren,
@@ -209,7 +209,6 @@ export function useBodyData(
       rowDragEnabled: options.colsRef.value.some(
         ({ column }) => column.type === 'index' && !!column.draggable
       ),
-      rowIndexToKey,
       visibleRowNumberMap
     }
   })

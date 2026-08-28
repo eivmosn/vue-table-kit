@@ -47,11 +47,22 @@ export class VariableHeightIndex {
    */
   rebuild(length: number, getKey: (index: number) => string | number): void {
     const tree = new FinweckTree(length, this.baseSize)
+    const deltas = Array.from({ length }, () => 0)
+    const activeKeys = new Set<string | number>()
     for (let index = 0; index < length; index++) {
-      const offset = this.offsetByKey.get(getKey(index))
+      const key = getKey(index)
+      activeKeys.add(key)
+      const offset = this.offsetByKey.get(key)
       if (offset !== undefined)
-        tree.add(index, offset)
+        deltas[index] = offset
     }
+    // Do not retain measurements for rows that have permanently left the
+    // list; otherwise repeated insert/remove operations leak memory.
+    for (const key of this.offsetByKey.keys()) {
+      if (!activeKeys.has(key))
+        this.offsetByKey.delete(key)
+    }
+    tree.rebuild(deltas)
     this.tree = tree
   }
 

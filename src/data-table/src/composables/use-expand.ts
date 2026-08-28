@@ -1,5 +1,5 @@
-import type { TreeMate } from 'treemate'
 import type { Ref } from 'vue'
+import type { TreeMate } from '../../../tree/src'
 import type {
   DataTableSetupProps,
   Expandable,

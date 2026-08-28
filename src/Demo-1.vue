@@ -45,11 +45,15 @@ const tableProps = {
   striped: true,
   singleLine: false,
   flexHeight: true,
-  summary: (pageData: Row[]) => ({
-    amount: {
-      value: `合计 ¥ ${pageData.reduce((sum: number, row: Row) => sum + row.amount, 0).toLocaleString()}`,
+  summary: (tableData: Row[]) => [{
+    key: 'total',
+    position: 'fixed-bottom' as const,
+    cells: {
+      amount: {
+        value: `合计 ¥ ${tableData.reduce((sum: number, row: Row) => sum + row.amount, 0).toLocaleString()}`,
+      }
     }
-  })
+  }]
 }
 
 const tableThemeOverrides: DataTableThemeOverrides = {
@@ -79,21 +83,18 @@ function toggleLoading(): void {
     </header>
     <section class="table-card demo-flex-fill">
       <DataTable
-        class="demo-flex-table"
         v-bind="tableProps"
         v-model:checked-row-keys="checkedRowKeys"
         v-model:expanded-row-keys="expandedRowKeys"
         v-model:data="rows"
+        class="demo-flex-table"
         :theme-overrides="tableThemeOverrides"
         :dark="darkMode"
         :columns="columns"
         :loading="loading"
         :editable="true"
         edit-mode="row"
-        summary-fixed
         :row-key="(row: Row) => row.id"
-        @row-click="({ rowData }) => console.log('row-click', rowData)"
-        @cell-click="({ rowData, column }) => console.log('cell-click', rowData, column)"
       >
         <template #owner="{ rowData, isEditing, editFocusRef }">
           <input v-if="isEditing" :ref="editFocusRef" v-model="rowData.owner">

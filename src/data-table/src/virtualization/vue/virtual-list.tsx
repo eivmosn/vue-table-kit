@@ -125,19 +125,35 @@ export default defineComponent({
     const heightIndex = new VariableHeightIndex(props.itemSize)
     const keyToIndexRef = ref(new Map<string | number, number>())
     const heightVersionRef = ref(0)
+    let previousItemKeys: Array<string | number> | undefined
+    let previousKeyField: string | undefined
 
     // items 结构或 keyField 变化时重建索引（watch 保证在读取前执行，且非首屏也触发）
     watch(
       () => [props.items, props.keyField] as const,
       ([items, keyField]) => {
+        const itemKeys = items.map(item => item[keyField] as string | number)
+        // Rendering can replace the items array for unrelated reactive updates
+        // (hover, editing, conditional styles, etc.). If the key sequence is
+        // unchanged, row positions and measured heights are still valid, so
+        // avoid rebuilding the O(n) index.
+        if (
+          previousItemKeys !== undefined
+          && previousKeyField === keyField
+          && itemKeys.length === previousItemKeys.length
+          && itemKeys.every((key, index) => key === previousItemKeys![index])
+        ) {
+          return
+        }
         const keyToIndex = new Map<string | number, number>()
-        items.forEach((item, i) => {
-          const key = item[keyField] as string | number
+        itemKeys.forEach((key, i) => {
           keyToIndex.set(key, i)
         })
         keyToIndexRef.value = keyToIndex
         heightIndex.rebuild(items.length, i => items[i][keyField] as string | number)
         heightVersionRef.value++
+        previousItemKeys = itemKeys
+        previousKeyField = keyField
       },
       { immediate: true }
     )
@@ -156,10 +172,15 @@ export default defineComponent({
       const { value: listHeight } = listHeightRef
       if (listHeight === undefined)
         return []
-      const { items, itemSize } = props
+      const { items } = props
       const startIndex = startIndexRef.value
+      const viewportEndOffset
+        = heightIndex.offsetOf(startIndex) + listHeight
+      // Use measured prefix sums instead of the baseline row height. This
+      // prevents under-rendering (and visible blank space) when rows are
+      // substantially taller than the initial estimate.
       const endIndex = Math.min(
-        startIndex + Math.ceil(listHeight / itemSize + 1),
+        heightIndex.indexAt(viewportEndOffset) + 1,
         items.length - 1
       )
       const viewportItems: VirtualListItemData[] = []

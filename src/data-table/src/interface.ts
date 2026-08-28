@@ -1,4 +1,3 @@
-import type { TreeMate, TreeNode } from 'treemate'
 import type {
   CSSProperties,
   ExtractPropTypes,
@@ -15,6 +14,7 @@ import type {
 import type { MergedTheme } from '../../_mixins'
 import type { ExtractPublicPropTypes, MaybeArray } from '../../_utils'
 import type { EllipsisProps } from '../../ellipsis/src/Ellipsis'
+import type { TreeMate, TreeNode } from '../../tree/src'
 import type { DataTableTheme, DataTableThemeVars } from '../styles'
 import type { ColItem, RowItem } from './composables/use-group-header'
 import type { DataTableSpinProps } from './public-types'

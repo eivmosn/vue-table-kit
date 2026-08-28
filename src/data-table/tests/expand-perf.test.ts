@@ -1,5 +1,5 @@
-import { createTreeMate } from 'treemate'
 import { describe, expect, it } from 'vitest'
+import { createTreeMate } from '../../tree/src'
 
 /**
  * 展开/折叠性能基准：定位 3 万行展开时 1228ms 卡顿的环节。

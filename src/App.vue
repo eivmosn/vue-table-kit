@@ -1,55 +1,110 @@
 <script setup lang="ts">
-import type { ConditionalStyleRule, DataTableColumns, DataTableContextmenuParams, DataTableThemeOverrides } from './data-table'
-import { h, ref } from 'vue'
+import type { ConditionalStyleRule, DataTableColumns, DataTableContextmenuParams, DataTableSummaryRow, DataTableTagType, DataTableThemeOverrides } from './data-table'
+import { ref } from 'vue'
 import { DataTable } from './data-table'
 
 interface Row {
   id: number
   name: string
-  status: '运行中' | '已停止' | '告警'
+  status: '1' | '2' | '3' | '4'
+  tags: number[]
   owner: string
   amount: number
   updatedAt: string
   children?: Row[]
+  [key: string]: any
 }
 
 const loading = ref(false)
 const darkMode = ref(false)
 const checkedRowKeys = ref<number[]>([2])
 const expandedRowKeys = ref<number[]>([1])
-const rows = ref<Row[]>(Array.from({ length: 12 }, (_, index) => ({
-  id: index + 1,
-  name: `数据任务 ${String(index + 1).padStart(3, '0')}`,
-  status: index % 7 === 0 ? '告警' : index % 4 === 0 ? '已停止' : '运行中',
-  owner: ['Alice', 'Bob', 'Carol', 'Dora'][index % 4],
-  amount: (index + 1) * 1250,
-  updatedAt: `2026-08-${String((index % 24) + 1).padStart(2, '0')}`,
-  children: index < 3
-    ? [1, 2].map(child => ({
-        id: (index + 1) * 100 + child,
-        name: `子任务 ${index + 1}-${child}`,
-        status: '运行中' as const,
-        owner: 'Child',
-        amount: child * 500,
-        updatedAt: '2026-08-24'
-      }))
-    : undefined
-})))
+
+function statusTagType(value: unknown): DataTableTagType {
+  switch (String(value)) {
+    case '1': return 'success'
+    case '2': return 'warning'
+    case '3': return 'error'
+    case '4': return 'info'
+    default: return 'default'
+  }
+}
+
+// 性能验证：3 万行 × 200 列
+const ROW_COUNT = 30000
+const DATA_COLUMN_COUNT = 200
+
+/** 生成一行数据，包含 200 个动态字段 c0..c199 */
+function makeRow(index: number): Row {
+  const base: Row = {
+    id: index + 1,
+    name: `数据任务 ${String(index + 1).padStart(5, '0')}`,
+    status: String(index % 4 + 1) as Row['status'],
+    tags: [1, 3, 4, 5],
+    owner: ['Alice', 'Bob', 'Carol', 'Dora'][index % 4],
+    amount: (index + 1) * 1250,
+    updatedAt: `2026-08-${String((index % 24) + 1).padStart(2, '0')}`
+  }
+  for (let col = 0; col < DATA_COLUMN_COUNT; col++) {
+    base[`c${col}`] = `列${col}值${index % 97}`
+  }
+  if (index < 3) {
+    base.children = [1, 2].map(child => ({
+      // 子节点 id 必须全局唯一、且不能与父节点 id（1..30000）冲突，否则
+      // 表格以 id 作为 rowKey 时，子节点会覆盖同 id 的父节点，导致序号错乱。
+      id: ROW_COUNT + (index + 1) * 100 + child,
+      name: `子任务 ${index + 1}-${child}`,
+      status: String((index + child) % 4 + 1) as Row['status'],
+      tags: [1, 3, 4, 5],
+      owner: 'Child',
+      amount: child * 500,
+      updatedAt: '2026-08-24'
+    }))
+  }
+  return base
+}
+
+const rows = ref<Row[]>(Array.from({ length: ROW_COUNT }, (_, index) => makeRow(index)))
+
+// 生成 200 个普通数据列（对应 c0..c199 字段）
+const dataColumns: DataTableColumns<Row> = Array.from({ length: DATA_COLUMN_COUNT }, (_, i) => ({
+  title: `数据列${i}`,
+  key: `c${i}`,
+  width: 120,
+  resizable: i % 10 === 0
+}))
 
 const columns: DataTableColumns<Row> = [
   { type: 'selection', fixed: 'left', multiple: false },
-  { type: 'index', title: '#', width: 56, fixed: 'left', draggable: true },
+  { type: 'index', title: '序号', fixed: 'left', draggable: true, draggableText(_, rowIndex) {
+    return `${rowIndex}`
+  }, },
   { title: '任务名称', key: 'name', width: 220, resizable: true },
   {
     title: '状态',
     key: 'status',
     width: 120,
     align: 'center',
-    render: row => h('span', { class: 'table-tag', 'data-tone': row.status === '运行中' ? 'success' : row.status === '告警' ? 'warning' : 'neutral' }, row.status)
+    cellType: 'tag',
+    cellTypeOptions: ({ value }) => ({
+      label: '测试',
+      type: statusTagType(value)
+    })
+  },
+  {
+    title: '标签',
+    key: 'tags',
+    width: 170,
+    cellType: 'tag',
+    cellTypeOptions: () => ({
+      items: []
+    }),
   },
   { title: '负责人', key: 'owner', width: 140 },
   { title: '金额', key: 'amount', width: 140, align: 'right', render: row => `¥ ${row.amount.toLocaleString()}` },
-  { title: '更新时间', key: 'updatedAt', width: 160, fixed: 'right' },
+  // 中间填充 200 个普通数据列
+  ...dataColumns,
+  { title: '更新时间', key: 'updatedAt', width: 160, fixed: 'right' }
   // { title: '操作', key: 'actions', width: 120, fixed: 'right', render: row => h('button', { class: 'table-button', onClick: () => window.alert(`查看 ${row.name}`) }, '查看') }
 ]
 
@@ -57,15 +112,37 @@ const tableProps = {
   striped: true,
   // bordered: false,
   singleLine: false,
-  // virtualScroll: true,
+  virtualScroll: true,
   // defaultExpandAll: true,
-  summary: (pageData: Row[]) => ({
-    amount: {
-      value: `合计 ¥ ${pageData.reduce((sum: number, row: Row) => sum + row.amount, 0).toLocaleString()}`,
+  summary: (tableData: Row[]): DataTableSummaryRow[] => [{
+    key: 'total',
+    position: 'fixed-bottom',
+    cells: {
+      selection: {
+        value: '合计',
+        colSpan: 2,
+        style: {
+          textAlign: 'center',
+          color: '#1677ff',
+          fontWeight: 500,
+        }
+      },
+      amount: {
+        value: `¥ ${tableData.reduce((sum: number, row: Row) => sum + row.amount, 0).toLocaleString()}`,
+        style: {
+          textAlign: 'right',
+          color: '#1677ff',
+          fontSize: '16px',
+          fontWeight: 500,
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden'
+        }
+      }
     }
-  }),
-  minHeight: 560,
-  // maxHeight: 400
+  }],
+  // minHeight: 560,
+  maxHeight: 460,
   showLine: ['index', 'updatedAt']
 }
 
@@ -97,10 +174,10 @@ const conditionalStyles: ConditionalStyleRule<Row>[] = [
     match: ctx => (ctx.value ?? 0) > 5000,
     style: { backgroundColor: '#ffecec', color: '#d03050' }
   },
-  // 整行：状态为「告警」时淡黄底
+  // 整行：状态为「3」时淡黄底
   {
     scope: 'row',
-    match: ctx => ctx.rowData?.status === '告警',
+    match: ctx => ctx.rowData?.status === '3',
     style: { backgroundColor: '#fff7e6' }
   },
   // 汇总：合计金额超过 30000 时加粗
@@ -134,23 +211,34 @@ const conditionalStyles: ConditionalStyleRule<Row>[] = [
         :columns="columns"
         :editable="true"
         edit-mode="row"
-        summary-fixed
         :row-key="(row: Row) => row.id"
-        @row-click="({ rowData }) => console.log('row-click', rowData)"
-        @cell-click="({ rowData, column }) => console.log('cell-click', rowData, column)"
+        :dark="darkMode"
         @contextmenu="contextmenu"
       >
-        <template #owner="{ rowData, isEditing, editFocusRef }">
-          <input v-if="isEditing" :ref="editFocusRef" v-model="rowData.owner">
-          <div v-else>
-            {{ rowData.owner }}
-          </div>
+        <template #status-editor="{ rowData }">
+          <input v-model="rowData.status" style="width: 100%;">
         </template>
-        <template #name="{ rowData, isEditing, editFocusRef }">
-          <input v-if="isEditing" :ref="editFocusRef" v-model="rowData.name" style="width: 100%;">
-          <div v-else>
-            {{ rowData.name }}
-          </div>
+        <template #tags-editor>
+          <select style="width: 100%;">
+            <option value="dog">
+              Dog
+            </option>
+            <option value="cat">
+              Cat
+            </option>
+            <option value="hamster">
+              Hamster
+            </option>
+            <option value="parrot">
+              Parrot
+            </option>
+            <option value="spider">
+              Spider
+            </option>
+            <option value="goldfish">
+              Goldfish
+            </option>
+          </select>
         </template>
       </DataTable>
     </section>
