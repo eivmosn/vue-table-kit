@@ -45,6 +45,7 @@ export interface VirtualListInst {
   listElRef: HTMLElement
   itemsElRef: HTMLElement | null
   scrollTo: ScrollTo
+  remeasure: () => void
 }
 
 export default defineComponent({
@@ -363,6 +364,21 @@ export default defineComponent({
       heightVersionRef.value++
     }
 
+    /**
+     * 布局级变化（如列宽拖拽）后重置行高测量。
+     *
+     * 列宽变化会让所有行的文字换行/高度系统性改变，此时既有的行高偏移已经
+     * 失效，必须清空并回到基准行高重新估算，再由 ResizeObserver 逐步精确。
+     */
+    function remeasure(): void {
+      heightIndex.clearOffsets()
+      heightIndex.rebuild(
+        props.items.length,
+        i => props.items[i][props.keyField] as string | number
+      )
+      heightVersionRef.value++
+    }
+
     const mayUseWheel = !ensureMaybeTouch()
     let wheelCatched = false
 
@@ -477,7 +493,8 @@ export default defineComponent({
       handleListResize,
       handleListScroll,
       handleListWheel,
-      handleItemResize
+      handleItemResize,
+      remeasure
     }
   },
   render() {

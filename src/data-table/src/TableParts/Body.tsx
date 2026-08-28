@@ -195,6 +195,21 @@ export default defineComponent({
     const shouldDisplayVirtualListRef = computed(
       () => virtualScrollRef.value && !emptyRef.value
     )
+
+    // 列宽（横向布局）变化会让所有行文字换行、行高系统性失效。此时不能沿用
+    // 旧的行高测量偏移，否则虚拟窗口会错位，出现「只渲染几行、下面空白」。
+    // 用「叶子列宽指纹」感知横向布局变化，仅在列宽/列结构真正改变时触发。
+    const columnLayoutFingerprintRef = computed(() => {
+      let total = 0
+      for (const col of colsRef.value)
+        total += col.width
+      return `${colsRef.value.length}:${total}`
+    })
+    watch(columnLayoutFingerprintRef, () => {
+      if (shouldDisplayVirtualListRef.value)
+        virtualListRef.value?.remeasure()
+    })
+
     let lastSelectedKey: string | number = ''
     const mergedExpandedRowKeySetRef = computed(() => {
       return new Set(mergedExpandedRowKeysRef.value)

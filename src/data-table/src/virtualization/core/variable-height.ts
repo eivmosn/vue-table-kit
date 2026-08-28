@@ -82,6 +82,17 @@ export class VariableHeightIndex {
   }
 
   /**
+   * 清空全部已测量的行高偏移。
+   *
+   * 列宽拖拽这类「布局级」变化会让所有行的换行/高度系统性失效，此时保留旧
+   * 偏移反而会污染后续 rebuild（同一行内容在 40px 与 400px 列宽下高度不同）。
+   * 调用后需配合 rebuild 回到基础行高，再由 ResizeObserver 逐步重新精确。
+   */
+  clearOffsets(): void {
+    this.offsetByKey.clear()
+  }
+
+  /**
    * 记录某 key 相对基线的偏移量（供 rebuild 时恢复）。与 vueuc 的
    * keyToHeightOffset 等价，但尺寸变化通过 setHeight 即时增量更新，
    * 不再依赖「先记 offset、再整体重建」的流程。
