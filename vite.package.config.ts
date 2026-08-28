@@ -21,12 +21,11 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     rolldownOptions: {
-      external: ['vue', 'lodash-es'],
+      external: ['vue'],
       output: {
         exports: 'named',
         globals: {
-          'lodash-es': '_',
-          'vue': 'Vue'
+          vue: 'Vue'
         }
       }
     }
