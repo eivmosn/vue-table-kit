@@ -30,7 +30,6 @@ const fixedColumnStyle = createFixedColumnStyle()
 // --i-loading-color
 // --i-opacity-loading
 
-// --indent-offset for ellipsis & expand trigger
 export default c([
   cB('data-table', `
     width: 100%;

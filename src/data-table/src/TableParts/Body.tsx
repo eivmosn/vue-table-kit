@@ -1151,9 +1151,6 @@ export default defineComponent({
                   = isTreeCell && !cellIsSummary && 'level' in cellTmNode
                     ? cellTmNode.level
                     : 0
-                const indentOffsetStyle = isTreeCell
-                  ? ({ '--indent-offset': treeLevel } as CSSProperties)
-                  : undefined
                 const effectiveFixed = col.fixed
                 return (
                   <td
@@ -1186,7 +1183,6 @@ export default defineComponent({
                             left: pxfy(fixedColumnLeftMap[colKey]?.start),
                             right: pxfy(fixedColumnRightMap[colKey]?.start)
                           },
-                      indentOffsetStyle,
                       conditionalRowStyle.style,
                       summaryCell?.style,
                       mergedCellProps.style || ''
