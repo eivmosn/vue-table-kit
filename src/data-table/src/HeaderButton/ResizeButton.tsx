@@ -20,6 +20,9 @@ export interface ColumnResizePreview {
 }
 
 const RESIZE_DRAG_THRESHOLD = 3
+// 胶囊与竖线之间的固定间隙，以及胶囊贴近表格左右边缘时的提前量
+const LABEL_GAP = 8
+const EDGE_MARGIN = 4
 
 export default defineComponent({
   name: 'ColumnResizeButton',
@@ -52,12 +55,23 @@ export default defineComponent({
     // 胶囊相对鼠标的水平方向：false = 鼠标右侧，true = 鼠标左侧（翻转）
     const labelFlippedRef = shallowRef(false)
     const labelElRef = shallowRef<HTMLElement | null>(null)
-    let labelWidth = 0
-    let labelHeight = 0
+    // 胶囊宽高：响应式 + 用 ResizeObserver 实时追踪（文字宽度会随时变化，
+    // 例如「宽: 1877 像素」变长，不能只在首次测量一次就用缓存值）。
+    const labelWidthRef = shallowRef(0)
+    const labelHeightRef = shallowRef(0)
+    let labelResizeObserver: ResizeObserver | null = null
     let startX = 0
     let startBoundaryX = 0
     let pressed = false
     let resizeTarget: HTMLElement | null = null
+    // 最近一次鼠标纵向坐标，供胶囊尺寸变化后重新定位时使用
+    let lastMouseY = 0
+    // rAF 合并拖拽重活：mousemove 可能以远超刷新率的频率触发（1000Hz 鼠标/
+    // 触控板），而浏览器一帧只绘制一次，中间的重算全部浪费。把「计算列宽预览 +
+    // 更新竖线/胶囊位置」合并到一帧一次，与绘制对齐。
+    let dragFrameId: number | null = null
+    let pendingMouseX = 0
+    let pendingMouseY = 0
 
     /**
      * 获取鼠标事件的横向视口坐标。
@@ -80,6 +94,13 @@ export default defineComponent({
       pressed = false
       resizeTarget = null
       activeRef.value = false
+      labelResizeObserver?.disconnect()
+      labelResizeObserver = null
+      // 取消尚未执行的拖拽帧，避免 mouseup 后残留的下一帧误提交/误更新
+      if (dragFrameId !== null) {
+        cancelAnimationFrame(dragFrameId)
+        dragFrameId = null
+      }
       removeWindowListeners()
     }
 
@@ -134,42 +155,72 @@ export default defineComponent({
      * @param mouseY - 当前鼠标相对视口的纵向坐标
      */
     function updateLabelPosition(mouseY: number): void {
-      const gap = 8
       const lineX = indicatorLeftRef.value
-      if (!labelFlippedRef.value) {
-        // 在竖线右侧，撞右边界则翻到左侧
-        if (lineX + gap + labelWidth > wrapperRightRef.value)
-          labelFlippedRef.value = true
-      }
-      else {
-        // 在竖线左侧，撞左边界则翻回右侧
-        if (lineX - gap - labelWidth < wrapperLeftRef.value)
-          labelFlippedRef.value = false
-      }
-      const rawLeft = labelFlippedRef.value
-        ? lineX - gap - labelWidth
-        : lineX + gap
-      // 无论鼠标是否超出容器，胶囊都 clamp 在容器横向边界内，及时停下来
+      const labelWidth = labelWidthRef.value
+      const labelHeight = labelHeightRef.value
+      // 表格可视边界（预留边缘提前量），胶囊背景块绝不越过这两个边界
+      const leftBoundary = wrapperLeftRef.value + EDGE_MARGIN
+      const rightBoundary = wrapperRightRef.value - EDGE_MARGIN
+
+      const rightSlot = rightBoundary - lineX
+      const leftSlot = lineX - leftBoundary
+      // 竖线右侧能完整放下（gap + 胶囊）且不越过右边界则放右侧
+      const fitsRight = rightSlot >= LABEL_GAP + labelWidth
+      // 竖线左侧能完整放下且不越过左边界则放左侧
+      const fitsLeft = leftSlot >= LABEL_GAP + labelWidth
+
+      // 只有一侧能完整放下时翻转到那一侧，两侧都放不下时保持当前方向。
+      if (fitsRight && !fitsLeft)
+        labelFlippedRef.value = false
+      else if (!fitsRight && fitsLeft)
+        labelFlippedRef.value = true
+
+      // 先按固定 gap 计算理想位置，再 clamp 到边界内。
+      // clamp 只在「gap 位置本身越界」时抬回，此时是物理放不下的兜底，
+      // 但胶囊始终不会越过表格边界（提前量已含在边界里）。
+      const idealLeft = labelFlippedRef.value
+        ? lineX - LABEL_GAP - labelWidth
+        : lineX + LABEL_GAP
       labelLeftRef.value = Math.min(
-        Math.max(rawLeft, wrapperLeftRef.value),
-        wrapperRightRef.value - labelWidth
+        Math.max(idealLeft, leftBoundary),
+        rightBoundary - labelWidth
       )
       labelTopRef.value = Math.min(
-        Math.max(wrapperTopRef.value, mouseY + gap),
+        Math.max(wrapperTopRef.value, mouseY + LABEL_GAP),
         Math.max(wrapperTopRef.value, wrapperBottomRef.value - labelHeight)
       )
     }
 
     /**
-     * 更新受列宽限制约束的拖拽预览。
-     *
-     * @param event - 全局鼠标移动事件
+     * 实测胶囊宽高并写入响应式 ref，随后用最新宽度重新定位。
+     * 文字宽度随时变化，需实时刷新而不是缓存一次。
      */
-    function handleMousemove(event: MouseEvent): void {
-      event.preventDefault()
-      const mouseX = getMouseX(event)
-      const mouseY = event.clientY
-      const displacementX = mouseX - startX
+    function measureLabelSize(): void {
+      const el = labelElRef.value
+      if (!el)
+        return
+      labelWidthRef.value = el.offsetWidth
+      labelHeightRef.value = el.offsetHeight
+      updateLabelPosition(lastMouseY)
+    }
+
+    /** 监听胶囊尺寸变化，文字宽度变化时立即重算翻转与位置。 */
+    function observeLabelSize(): void {
+      labelResizeObserver?.disconnect()
+      const el = labelElRef.value
+      if (!el || typeof ResizeObserver === 'undefined')
+        return
+      labelResizeObserver = new ResizeObserver(() => measureLabelSize())
+      labelResizeObserver.observe(el)
+    }
+
+    /**
+     * 执行一帧内的拖拽计算：更新列宽预览、竖线与胶囊位置。
+     * 由 rAF 调度，一帧最多跑一次。
+     */
+    function processDrag(): void {
+      dragFrameId = null
+      const displacementX = pendingMouseX - startX
       if (!activeRef.value) {
         if (
           Math.abs(displacementX) < RESIZE_DRAG_THRESHOLD
@@ -185,11 +236,11 @@ export default defineComponent({
         previewWidthRef.value = initialPreview.width
         syncIndicatorBounds(resizeTarget)
         activeRef.value = true
-        // 胶囊首次渲染后实测其宽高，用于 clamp 边界判断
+        // 胶囊渲染后实测宽高并开始实时监听（文字宽度会随数值变化），
+        // 之后立即用最新宽度定位一次。
         void nextTick(() => {
-          labelWidth = labelElRef.value?.offsetWidth ?? 0
-          labelHeight = labelElRef.value?.offsetHeight ?? 0
-          updateLabelPosition(mouseY)
+          measureLabelSize()
+          observeLabelSize()
         })
       }
 
@@ -198,7 +249,22 @@ export default defineComponent({
         return
       previewWidthRef.value = preview.width
       indicatorLeftRef.value = startBoundaryX + preview.displacementX
-      updateLabelPosition(mouseY)
+      updateLabelPosition(pendingMouseY)
+    }
+
+    /**
+     * 拖拽中高频 mousemove：只记录最新位置，用 rAF 合并到一帧一次。
+     *
+     * @param event - 全局鼠标移动事件
+     */
+    function handleMousemove(event: MouseEvent): void {
+      event.preventDefault()
+      pendingMouseX = getMouseX(event)
+      pendingMouseY = event.clientY
+      lastMouseY = pendingMouseY
+      if (dragFrameId === null) {
+        dragFrameId = requestAnimationFrame(processDrag)
+      }
     }
 
     /**
