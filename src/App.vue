@@ -219,6 +219,7 @@ function loadMore() {
         :row-key="(row: Row) => row.id"
         :dark="darkMode"
         :min-row-height="32"
+        :indent="6"
         @contextmenu="contextmenu"
         @scroll-bottom="loadMore"
       >
