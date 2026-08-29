@@ -164,6 +164,14 @@ const Scrollbar = defineComponent({
     let memoXLeft: number = 0
     let memoMouseX: number = 0
     let memoMouseY: number = 0
+    // 拖拽开始时快照的尺寸，避免 mousemove hot path 反复读 ref/computed。
+    // 拖拽本身不改变尺寸，快照在 mouseup 后失效即可。
+    let memoXContainerWidth: number = 0
+    let memoXContentWidth: number = 0
+    let memoXBarSize: number = 0
+    let memoYContainerHeight: number = 0
+    let memoYContentHeight: number = 0
+    let memoYBarSize: number = 0
     const isIos = useIsIos()
 
     const themeRef = useTheme(
@@ -358,7 +366,9 @@ const Scrollbar = defineComponent({
       sync()
     }
     const syncAfterContainerResize = (): void => {
-      sync()
+      // ResizeObserver fires after layout is stable, right before paint; the
+      // single requestAnimationFrame sync is sufficient. Avoid the redundant
+      // immediate sync() that re-reads all offset values twice per frame.
       if (resizeSyncFrameId !== undefined) {
         window.cancelAnimationFrame(resizeSyncFrameId)
       }
@@ -477,31 +487,40 @@ const Scrollbar = defineComponent({
       // only collect scroll state, do not trigger any dom event
       const { value: container } = mergedContainerRef
       if (container) {
-        containerScrollTopRef.value = container.scrollTop
-        containerScrollLeftRef.value = container.scrollLeft
+        // Short-circuit identical values to avoid triggering dependent
+        // computeds (yBarTopRef / xBarLeftRef / their px variants) and the
+        // subsequent rail re-render on every scroll event, which fires far
+        // more often than the scroll position actually changes (trackpads,
+        // inertial scrolling, fractional sub-pixel deltas).
+        const scrollTop = container.scrollTop
+        if (scrollTop !== containerScrollTopRef.value)
+          containerScrollTopRef.value = scrollTop
+        const scrollLeft = container.scrollLeft
+        if (scrollLeft !== containerScrollLeftRef.value)
+          containerScrollLeftRef.value = scrollLeft
       }
     }
     function syncPositionState(): void {
       // only collect position state, do not trigger any dom event
       // Don't use getClientBoundingRect because element may be scale transformed
+      // Read all offset* first, then write all refs, to avoid interleaved
+      // read-write layout thrashing across the six forced reflows.
       const { value: content } = mergedContentRef
-      if (content) {
-        contentHeightRef.value = content.offsetHeight
-        contentWidthRef.value = content.offsetWidth
-      }
       const { value: container } = mergedContainerRef
-      if (container) {
-        containerHeightRef.value = container.offsetHeight
-        containerWidthRef.value = container.offsetWidth
-      }
       const { value: xRailEl } = xRailRef
       const { value: yRailEl } = yRailRef
-      if (xRailEl) {
-        xRailSizeRef.value = xRailEl.offsetWidth
-      }
-      if (yRailEl) {
-        yRailSizeRef.value = yRailEl.offsetHeight
-      }
+      const contentHeight = content ? content.offsetHeight : null
+      const contentWidth = content ? content.offsetWidth : null
+      const containerHeight = container ? container.offsetHeight : null
+      const containerWidth = container ? container.offsetWidth : null
+      const xRailSize = xRailEl ? xRailEl.offsetWidth : null
+      const yRailSize = yRailEl ? yRailEl.offsetHeight : null
+      contentHeightRef.value = contentHeight
+      contentWidthRef.value = contentWidth
+      containerHeightRef.value = containerHeight
+      containerWidthRef.value = containerWidth
+      xRailSizeRef.value = xRailSize
+      yRailSizeRef.value = yRailSize
     }
     /**
      * Sometimes there's only one element that we can scroll,
@@ -509,22 +528,27 @@ const Scrollbar = defineComponent({
      */
     function syncUnifiedContainer(): void {
       const { value: container } = mergedContainerRef
-      if (container) {
-        containerScrollTopRef.value = container.scrollTop
-        containerScrollLeftRef.value = container.scrollLeft
-        containerHeightRef.value = container.offsetHeight
-        containerWidthRef.value = container.offsetWidth
-        contentHeightRef.value = container.scrollHeight
-        contentWidthRef.value = container.scrollWidth
-      }
       const { value: xRailEl } = xRailRef
       const { value: yRailEl } = yRailRef
-      if (xRailEl) {
-        xRailSizeRef.value = xRailEl.offsetWidth
+      // Read everything first to avoid interleaved read-write reflows.
+      const scrollTop = container?.scrollTop ?? null
+      const scrollLeft = container?.scrollLeft ?? null
+      const containerHeight = container ? container.offsetHeight : null
+      const containerWidth = container ? container.offsetWidth : null
+      const contentHeight = container ? container.scrollHeight : null
+      const contentWidth = container ? container.scrollWidth : null
+      const xRailSize = xRailEl ? xRailEl.offsetWidth : null
+      const yRailSize = yRailEl ? yRailEl.offsetHeight : null
+      if (container) {
+        containerScrollTopRef.value = scrollTop as number
+        containerScrollLeftRef.value = scrollLeft as number
+        containerHeightRef.value = containerHeight
+        containerWidthRef.value = containerWidth
+        contentHeightRef.value = contentHeight
+        contentWidthRef.value = contentWidth
       }
-      if (yRailEl) {
-        yRailSizeRef.value = yRailEl.offsetHeight
-      }
+      xRailSizeRef.value = xRailSize
+      yRailSizeRef.value = yRailSize
     }
     function sync(): void {
       if (!props.scrollable)
@@ -550,26 +574,19 @@ const Scrollbar = defineComponent({
       on('mouseup', window, handleXScrollMouseUp, true)
       memoXLeft = containerScrollLeftRef.value
       memoMouseX = e.clientX
+      memoXContainerWidth = containerWidthRef.value ?? 0
+      memoXContentWidth = contentWidthRef.value ?? 0
+      memoXBarSize = xBarSizeRef.value
     }
     function handleXScrollMouseMove(e: MouseEvent): void {
       if (!xBarPressed)
         return
-      if (xBarVanishTimerId !== undefined) {
-        window.clearTimeout(xBarVanishTimerId)
-      }
-      if (yBarVanishTimerId !== undefined) {
-        window.clearTimeout(yBarVanishTimerId)
-      }
-      const { value: containerWidth } = containerWidthRef
-      const { value: contentWidth } = contentWidthRef
-      const { value: xBarSize } = xBarSizeRef
-      if (containerWidth === null || contentWidth === null)
-        return
       const dX = e.clientX - memoMouseX
 
       const dScrollLeft
-        = (dX * (contentWidth - containerWidth)) / (containerWidth - xBarSize)
-      const toScrollLeftUpperBound = contentWidth - containerWidth
+        = (dX * (memoXContentWidth - memoXContainerWidth))
+          / (memoXContainerWidth - memoXBarSize)
+      const toScrollLeftUpperBound = memoXContentWidth - memoXContainerWidth
       let toScrollLeft = memoXLeft + dScrollLeft
       toScrollLeft = Math.min(toScrollLeftUpperBound, toScrollLeft)
       toScrollLeft = Math.max(toScrollLeft, 0)
@@ -600,25 +617,18 @@ const Scrollbar = defineComponent({
       on('mouseup', window, handleYScrollMouseUp, true)
       memoYTop = containerScrollTopRef.value
       memoMouseY = e.clientY
+      memoYContainerHeight = containerHeightRef.value ?? 0
+      memoYContentHeight = contentHeightRef.value ?? 0
+      memoYBarSize = yBarSizeRef.value
     }
     function handleYScrollMouseMove(e: MouseEvent): void {
       if (!yBarPressed)
         return
-      if (xBarVanishTimerId !== undefined) {
-        window.clearTimeout(xBarVanishTimerId)
-      }
-      if (yBarVanishTimerId !== undefined) {
-        window.clearTimeout(yBarVanishTimerId)
-      }
-      const { value: containerHeight } = containerHeightRef
-      const { value: contentHeight } = contentHeightRef
-      const { value: yBarSize } = yBarSizeRef
-      if (containerHeight === null || contentHeight === null)
-        return
       const dY = e.clientY - memoMouseY
       const dScrollTop
-        = (dY * (contentHeight - containerHeight)) / (containerHeight - yBarSize)
-      const toScrollTopUpperBound = contentHeight - containerHeight
+        = (dY * (memoYContentHeight - memoYContainerHeight))
+          / (memoYContainerHeight - memoYBarSize)
+      const toScrollTopUpperBound = memoYContentHeight - memoYContainerHeight
       let toScrollTop = memoYTop + dScrollTop
       toScrollTop = Math.min(toScrollTopUpperBound, toScrollTop)
       toScrollTop = Math.max(toScrollTop, 0)
@@ -690,6 +700,8 @@ const Scrollbar = defineComponent({
       if (resizeSyncFrameId !== undefined) {
         window.cancelAnimationFrame(resizeSyncFrameId)
       }
+      off('mousemove', window, handleXScrollMouseMove, true)
+      off('mouseup', window, handleXScrollMouseUp, true)
       off('mousemove', window, handleYScrollMouseMove, true)
       off('mouseup', window, handleYScrollMouseUp, true)
     })
