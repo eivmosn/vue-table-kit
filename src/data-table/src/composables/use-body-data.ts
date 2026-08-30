@@ -37,7 +37,7 @@ export type RowRenderInfo
 
 interface UseBodyDataOptions {
   colsRef: Ref<ColItem[]>
-  expandableRef: Ref<Expandable<any> | undefined>
+  expandableRef: Ref<Expandable | undefined>
   expandedRowKeysRef: Ref<RowKey[]>
   paginatedDataRef: Ref<TmNode[]>
   renderExpandRef: Ref<RenderExpand | undefined>

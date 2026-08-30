@@ -1,3 +1,4 @@
+import type { VNodeChild } from 'vue'
 import type {
   DataTableCellTypeContext,
   DataTableTagItem,
@@ -24,7 +25,7 @@ function renderTagItem(
         `${clsPrefix}-data-table-cell-tags__item`
       ]
     },
-    item.label as any
+    item.label ?? undefined
   )
 }
 
@@ -56,9 +57,9 @@ export function renderTagCell<T>(
   ) {
     return null
   }
-  const label = typeof resolved.label === 'function'
+  const label: VNodeChild = typeof resolved.label === 'function'
     ? resolved.label(context)
-    : resolved.label ?? context.value
+    : resolved.label ?? (context.value as VNodeChild)
   const type = typeof resolved.type === 'function'
     ? resolved.type(context)
     : resolved.type || 'default'
@@ -70,7 +71,7 @@ export function renderTagCell<T>(
       resolved.bordered === true
       && `${clsPrefix}-data-table-cell-tag--bordered`
     ]
-  }, label as any)
+  }, label ?? undefined)
 }
 
 export function isDataTableTagType(value: unknown): value is DataTableTagType {

@@ -29,7 +29,7 @@ export function useExpand(
   })
   const expandableRef = computed(() => {
     // It's not reactive
-    let expandable: Expandable<any> | undefined
+    let expandable: Expandable | undefined
     for (const col of props.columns) {
       if (col.type === 'expand') {
         expandable = col.expandable
