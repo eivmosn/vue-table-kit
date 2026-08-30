@@ -9,6 +9,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },
+  build: {
+    // demo 站点与包产物分离：dist/ 仅用于发布包（UMD），demo 输出到 site/
+    outDir: 'site'
+  },
   define: {
     // eslint-disable-next-line node/prefer-global/process
     __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production')

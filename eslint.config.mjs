@@ -12,7 +12,7 @@ export default antfu(
     }
   },
   {
-    ignores: ['node_modules', 'dist', 'es', 'lib']
+    ignores: ['node_modules', 'dist', 'es', 'lib', 'site']
   },
   {
     files: ['src/**/*.tsx'],

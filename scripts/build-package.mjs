@@ -18,10 +18,14 @@ function run(command, args) {
     process.exit(result.status ?? 1)
 }
 
+// 1. 类型声明 → es/（与 ESM 产物同目录）
 run('pnpm', ['exec', 'vue-tsc', '-p', 'tsconfig.package.json'])
-run('pnpm', ['exec', 'vite', 'build', '-c', 'vite.package.config.ts'])
+// 2. 未压缩 ESM → es/index.mjs（供打包器消费，保留可读性）
+run('pnpm', ['exec', 'vite', 'build', '-c', 'vite.package.config.ts', '--mode', 'es'])
+// 3. 压缩 UMD → dist/index.js（unpkg/jsdelivr 直接引用）
+run('pnpm', ['exec', 'vite', 'build', '-c', 'vite.package.config.ts', '--mode', 'umd'])
 
+// 4. CommonJS 入口复用 UMD 产物（UMD 包裹层自带 CJS 分支）
 await mkdir(resolve(root, 'lib'), { recursive: true })
-await cp(resolve(root, 'dist/index.mjs'), resolve(root, 'es/index.mjs'))
 await cp(resolve(root, 'dist/index.js'), resolve(root, 'lib/index.js'))
 await writeFile(resolve(root, 'lib/package.json'), '{"type":"commonjs"}\n')
