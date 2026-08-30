@@ -1,4 +1,4 @@
-import type { TableColumn, TableColumns } from './interface'
+import type { TableColumn, TableColumns } from '../interface'
 
 export type ColumnFixedSide = 'left' | 'right'
 

@@ -11,8 +11,8 @@ import type {
 } from '../interface'
 import { computed } from 'vue'
 import { formatLength } from '../../../_utils'
-import { resolveFixedColumnLayout } from '../fixed-column-layout'
-import { createCustomWidthStyle, getColKey } from '../utils'
+import { resolveFixedColumnLayout } from '../layouts/fixed-column-layout'
+import { createCustomWidthStyle, getColKey } from '../utils/index'
 import { resolveTableColumnWidth } from './use-scroll-x'
 
 export interface RowItem {

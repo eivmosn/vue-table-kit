@@ -1,10 +1,10 @@
 import type { ComputedRef, Ref } from 'vue'
-import type { CellSpanSize, TableSpanLayout } from '../span-layout'
+import type { CellSpanSize, TableSpanLayout } from '../layouts/span-layout'
 import type { BodyDataInfo, RowRenderInfo } from './use-body-data'
 import type { ColItem } from './use-group-header'
 import { computed } from 'vue'
-import { createTableSpanLayout } from '../span-layout'
-import { getSummaryCell } from '../utils'
+import { createTableSpanLayout } from '../layouts/span-layout'
+import { getSummaryCell } from '../utils/index'
 
 /**
  * 判断当前渲染行是否为展开内容占位行。
