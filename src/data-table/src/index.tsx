@@ -1,10 +1,12 @@
 import type { CSSProperties, SlotsType } from 'vue'
+import type { MergedScrollOptions } from '../../_internal/scrollbar/src/interface'
 import type {
   DataTableInst,
   DataTableSlots,
   MainTableRef,
   RowKey
 } from './interface'
+import type { VirtualListScrollToOptions } from './virtualization'
 import { off, on } from 'evtd'
 import { createId } from 'seemly'
 import {
@@ -33,9 +35,9 @@ import { useScrollX } from './composables/use-scroll-x'
 import { useTableData } from './composables/use-table-data'
 import { useTableEdit } from './composables/use-table-edit'
 import { useTableSummary } from './composables/use-table-summary'
-import { dataTableInjectionKey, dataTableProps } from './interface'
-import MainTable from './MainTable'
+import { dataTableCheckKey, dataTableDataKey, dataTableEditKey, dataTableLayoutKey, dataTableProps, dataTableScrollKey, dataTableThemeKey } from './interface'
 import style from './styles/index.cssr'
+import MainTable from './table-parts'
 import { useVirtualColumnLayout } from './virtualization/vue/use-virtual-column-layout'
 
 export default defineComponent({
@@ -227,26 +229,24 @@ export default defineComponent({
       }
       return true
     })
-    provide(dataTableInjectionKey, {
+    provide(dataTableThemeKey, {
+      props,
+      slots,
+      componentId: createId(),
+      mergedClsPrefixRef,
+      mergedThemeRef: themeRef,
+      renderCell: toRef(props, 'renderCell')
+    })
+    provide(dataTableLayoutKey, {
       xScrollableRef,
       explicitlyScrollableRef,
-      props,
-      treeMateRef,
-      renderExpandIconRef: toRef(props, 'renderExpandIcon'),
-      loadingKeySetRef: ref(new Set<RowKey>()),
-      slots,
       indentRef: toRef(props, 'indent'),
       childTriggerColIndexRef,
       bodyWidthRef,
-      componentId: createId(),
-      hoverKeyRef,
-      mergedClsPrefixRef,
-      mergedThemeRef: themeRef,
       scrollXRef: mergedScrollXRef,
       rowsRef,
       colsRef,
       virtualColumnLayoutRef,
-      paginatedDataRef,
       leftActiveFixedColKeyRef,
       leftActiveFixedChildrenColKeysRef,
       rightActiveFixedColKeyRef,
@@ -256,19 +256,6 @@ export default defineComponent({
       fixedColumnLeftMapRef,
       fixedColumnRightMapRef,
       showLineKeysSetRef,
-      mergedCurrentPageRef,
-      someRowsCheckedRef,
-      allRowsCheckedRef,
-      loadingRef: toRef(props, 'loading'),
-      rowClassNameRef: toRef(props, 'rowClassName'),
-      mergedCheckedRowKeySetRef,
-      mergedExpandedRowKeysRef,
-      mergedInderminateRowKeySetRef,
-      expandableRef,
-      stickyExpandedRowsRef,
-      rowKeyRef: toRef(props, 'rowKey'),
-      renderExpandRef,
-      summaryRowsRef,
       virtualScrollRef,
       virtualScrollXRef,
       heightForRowRef: toRef(props, 'heightForRow'),
@@ -278,29 +265,43 @@ export default defineComponent({
       rowPropsRef: toRef(props, 'rowProps'),
       stripedRef: toRef(props, 'striped'),
       showHeaderRef: toRef(props, 'showHeader'),
-      rawPaginatedDataRef,
-      onLoadRef: toRef(props, 'onLoad'),
       mergedTableLayoutRef,
       maxHeightRef,
       minHeightRef: toRef(props, 'minHeight'),
       flexHeightRef: toRef(props, 'flexHeight'),
-      headerCheckboxDisabledRef,
       scrollbarPropsRef: toRef(props, 'scrollbarProps'),
-      syncScrollState,
+      rowClassNameRef: toRef(props, 'rowClassName')
+    })
+    provide(dataTableDataKey, {
+      treeMateRef,
+      renderExpandIconRef: toRef(props, 'renderExpandIcon'),
+      loadingKeySetRef: ref(new Set<RowKey>()),
+      hoverKeyRef,
+      paginatedDataRef,
+      mergedCurrentPageRef,
+      loadingRef: toRef(props, 'loading'),
+      mergedExpandedRowKeysRef,
+      expandableRef,
+      stickyExpandedRowsRef,
+      renderExpandRef,
+      summaryRowsRef,
+      rawPaginatedDataRef,
+      onLoadRef: toRef(props, 'onLoad'),
       doUpdateData,
-      getResizableWidth,
-      onUnstableColumnResize,
-      clearResizableWidth,
-      doUpdateResizableWidth,
+      doUpdateExpandedRowKeys
+    })
+    provide(dataTableCheckKey, {
+      someRowsCheckedRef,
+      allRowsCheckedRef,
+      mergedCheckedRowKeySetRef,
+      mergedInderminateRowKeySetRef,
+      headerCheckboxDisabledRef,
       doCheck,
       doUncheck,
       doCheckAll,
-      doUncheckAll,
-      doUpdateExpandedRowKeys,
-      handleTableHeaderScroll,
-      handleTableBodyScroll,
-      setHeaderScrollLeft,
-      renderCell: toRef(props, 'renderCell'),
+      doUncheckAll
+    })
+    provide(dataTableEditKey, {
       editingRef,
       editModeRef,
       isEditingCell,
@@ -310,10 +311,22 @@ export default defineComponent({
       cancelEdit,
       registerFocusEl
     })
+    provide(dataTableScrollKey, {
+      syncScrollState,
+      getResizableWidth,
+      onUnstableColumnResize,
+      clearResizableWidth,
+      doUpdateResizableWidth,
+      handleTableHeaderScroll,
+      handleTableBodyScroll,
+      setHeaderScrollLeft
+    })
     const exposedMethods: DataTableInst = {
-      scrollTo: (arg0: any, arg1?: any) => {
-        mainTableInstRef.value?.scrollTo(arg0, arg1)
-      },
+      // 公开签名保持重载（DataTableScrollTo），实现收敛为联合参数转发，
+      // 仅在实例边界处做一次性类型对齐
+      scrollTo: ((options: MergedScrollOptions | VirtualListScrollToOptions | number, y?: number) => {
+        mainTableInstRef.value?.scrollTo(options, y)
+      }) as unknown as DataTableInst['scrollTo'],
       syncRowHeight: (rowKey) => {
         mainTableInstRef.value?.syncRowHeight(rowKey)
       },

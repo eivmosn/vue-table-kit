@@ -1,12 +1,15 @@
 import type { PropType } from 'vue'
 import type { RowKey } from '../interface'
 import { defineComponent, h, inject } from 'vue'
-import { Checkbox } from '../../../checkbox'
-import { dataTableInjectionKey } from '../interface'
+import { Radio } from '../../../radio'
+import {
+  dataTableCheckKey,
+  dataTableThemeKey
+} from '../interface'
 
-// Extract the checkbox to avoid useless rendering in table body
+// Extract the radio to avoid useless rendering in table body
 export default defineComponent({
-  name: 'DataTableBodyCheckbox',
+  name: 'DataTableBodyRadio',
   props: {
     rowKey: {
       type: [String, Number] as PropType<RowKey>,
@@ -17,24 +20,20 @@ export default defineComponent({
       required: true
     },
     onUpdateChecked: {
-      type: Function as PropType<
-        (checked: boolean, e: MouseEvent | KeyboardEvent) => void
-      >,
+      type: Function as PropType<(checked: boolean) => void>,
       required: true
     }
   },
   setup(props) {
-    const { mergedCheckedRowKeySetRef, mergedInderminateRowKeySetRef, mergedThemeRef } = inject(
-      dataTableInjectionKey
-    )!
+    const { componentId, mergedThemeRef } = inject(dataTableThemeKey)!
+    const { mergedCheckedRowKeySetRef } = inject(dataTableCheckKey)!
     return () => {
       const { rowKey } = props
       return (
-        <Checkbox
-          theme={mergedThemeRef.value.peers.Checkbox}
-          privateInsideTable
+        <Radio
+          theme={mergedThemeRef.value.peers.Radio}
+          name={componentId}
           disabled={props.disabled}
-          indeterminate={mergedInderminateRowKeySetRef.value.has(rowKey)}
           checked={mergedCheckedRowKeySetRef.value.has(rowKey)}
           onUpdateChecked={props.onUpdateChecked}
         />

@@ -1,5 +1,5 @@
 export * from './src/addons'
-export { default as DataTable } from './src/DataTable'
+export { default as DataTable } from './src'
 export { dataTableProps } from './src/interface'
 export type {
   ConditionalStyleContext,
@@ -48,4 +48,3 @@ export type {
   DataTableTagType,
   DataTableThemeOverrides
 } from './src/interface'
-export type * from './src/public-types'

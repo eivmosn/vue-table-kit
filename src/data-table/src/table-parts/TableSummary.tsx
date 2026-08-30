@@ -11,9 +11,9 @@ import { pxfy } from 'seemly'
 import { computed, defineComponent, h, inject, ref } from 'vue'
 import { call, formatLength } from '../../../_utils'
 import { makeContextmenuParams } from '../composables/use-table-events'
-import { dataTableInjectionKey } from '../interface'
-import { extractNumeric, getColKey, getSummaryCell, groupConditionalStyles, resolveConditionalStyle } from '../utils'
-import { getNativeTitle, shouldShowNativeTitle } from './Cell'
+import { dataTableDataKey, dataTableEditKey, dataTableLayoutKey, dataTableThemeKey } from '../interface'
+import { extractNumeric, getColKey, getSummaryCell, groupConditionalStyles, resolveConditionalStyle } from '../utils/index'
+import { getNativeTitle, shouldShowNativeTitle } from './TableCell'
 
 interface SummaryCellRenderInfo {
   cell: SummaryCell
@@ -87,16 +87,18 @@ export default defineComponent({
   setup(props) {
     const {
       props: dataTableProps,
-      colsRef,
       componentId,
+      mergedClsPrefixRef
+    } = inject(dataTableThemeKey)!
+    const {
+      colsRef,
       fixedColumnLeftMapRef,
       fixedColumnRightMapRef,
-      mergedClsPrefixRef,
       mergedTableLayoutRef,
-      scrollXRef,
-      summaryRowsRef,
-      cancelEdit
-    } = inject(dataTableInjectionKey)!
+      scrollXRef
+    } = inject(dataTableLayoutKey)!
+    const { summaryRowsRef } = inject(dataTableDataKey)!
+    const { cancelEdit } = inject(dataTableEditKey)!
     const selfElRef = ref<HTMLElement | null>(null)
 
     /**

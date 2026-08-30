@@ -10,7 +10,7 @@ import type {
 import { h } from 'vue'
 import Ellipsis from '../../../ellipsis/src/Ellipsis'
 import { renderTagCell } from '../cell-types/tag'
-import { getColumnValue, getSummaryCell } from '../utils'
+import { getColumnValue, getSummaryCell } from '../utils/index'
 
 interface RenderDataTableCellOptions {
   clsPrefix: string

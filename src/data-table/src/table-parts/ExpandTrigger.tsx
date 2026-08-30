@@ -7,7 +7,7 @@ import {
   IconSwitchTransition
 } from '../../../_internal'
 import ChevronRightIcon from '../../../_internal/icons/ChevronRight'
-import { dataTableInjectionKey } from '../interface'
+import { dataTableEditKey } from '../interface'
 
 export default defineComponent({
   name: 'DataTableExpandTrigger',
@@ -31,7 +31,7 @@ export default defineComponent({
     }
   },
   setup() {
-    const { cancelEdit } = inject(dataTableInjectionKey) ?? {}
+    const { cancelEdit } = inject(dataTableEditKey) ?? {}
     return { cancelEdit }
   },
   render() {

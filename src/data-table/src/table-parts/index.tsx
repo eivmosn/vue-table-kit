@@ -3,7 +3,7 @@ import type {
   MainTableHeaderRef,
   MainTableRef,
   MainTableSummaryRef
-} from './interface'
+} from '../interface'
 import {
   computed,
   defineComponent,
@@ -13,29 +13,34 @@ import {
   watch,
   watchEffect
 } from 'vue'
-import { formatLength } from '../../_utils'
-import { dataTableInjectionKey } from './interface'
-import TableBody from './TableParts/Body'
-import TableHeader from './TableParts/Header'
-import TableSummary from './TableParts/Summary'
+import { formatLength } from '../../../_utils'
+import {
+  dataTableDataKey,
+  dataTableLayoutKey,
+  dataTableScrollKey,
+  dataTableThemeKey
+} from '../interface'
+import TableBody from './TableBody'
+import TableHeader from './TableHeader'
+import TableSummary from './TableSummary'
 
 export default defineComponent({
   name: 'MainTable',
   setup() {
+    const { mergedClsPrefixRef } = inject(dataTableThemeKey)!
     const {
-      mergedClsPrefixRef,
       rightFixedColumnsRef,
       leftFixedColumnsRef,
       bodyWidthRef,
       maxHeightRef,
       minHeightRef,
       flexHeightRef,
-      summaryRowsRef,
       showHeaderRef,
       virtualScrollHeaderRef,
-      syncScrollState,
       scrollXRef
-    } = inject(dataTableInjectionKey)!
+    } = inject(dataTableLayoutKey)!
+    const { summaryRowsRef } = inject(dataTableDataKey)!
+    const { syncScrollState } = inject(dataTableScrollKey)!
 
     const headerInstRef = ref<MainTableHeaderRef | null>(null)
     const bodyInstRef = ref<MainTableBodyRef | null>(null)
@@ -104,8 +109,8 @@ export default defineComponent({
       syncRowHeight(rowKey) {
         bodyInstRef.value?.syncRowHeight(rowKey)
       },
-      scrollTo(arg0: any, arg1?: any) {
-        bodyInstRef.value?.scrollTo(arg0, arg1)
+      scrollTo(options, y) {
+        bodyInstRef.value?.scrollTo(options, y)
       }
     }
     /**

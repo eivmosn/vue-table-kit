@@ -11,7 +11,7 @@ import {
   shallowRef,
   Teleport
 } from 'vue'
-import { dataTableInjectionKey } from '../interface'
+import { dataTableThemeKey } from '../../interface'
 
 export interface ColumnResizePreview {
   displacementX: number
@@ -36,9 +36,7 @@ export default defineComponent({
     onResizeEnd: Function as PropType<(displacementX: number) => void>
   },
   setup(props) {
-    const { mergedClsPrefixRef, mergedThemeRef } = inject(
-      dataTableInjectionKey
-    )!
+    const { mergedClsPrefixRef, mergedThemeRef } = inject(dataTableThemeKey)!
     const activeRef = shallowRef(false)
     const previewWidthRef = shallowRef(0)
     const indicatorLeftRef = shallowRef(0)
