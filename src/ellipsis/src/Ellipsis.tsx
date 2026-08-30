@@ -1,6 +1,6 @@
 import type { PropType, SlotsType } from 'vue'
 import type { ExtractPublicPropTypes } from '../../_utils'
-import { computed, defineComponent, mergeProps, ref } from 'vue'
+import { computed, defineComponent, h, mergeProps, ref } from 'vue'
 import { useStyle } from '../../_mixins'
 import { namespace } from '../../_utils/cssr'
 import style from './styles/index.cssr'
