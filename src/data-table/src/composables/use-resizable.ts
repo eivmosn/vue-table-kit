@@ -1,6 +1,6 @@
 import type { ColumnKey, TableColumn } from '../interface'
 import { ref } from 'vue'
-import { isColumnResizable, isShowLineColumn } from '../utils'
+import { isColumnResizable, isShowLineColumn } from '../utils/index'
 
 export function useResizable(getShowLineKeys?: () => ReadonlySet<ColumnKey>) {
   const resizableWidthsRef = ref<Record<ColumnKey, number>>({})

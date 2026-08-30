@@ -8,7 +8,7 @@ import type {
 import { beforeNextFrameOnce } from 'seemly'
 import { computed, shallowRef, watch } from 'vue'
 import { formatLength } from '../../../_utils'
-import { getColKey } from '../utils'
+import { getColKey } from '../utils/index'
 import { resolveTableColumnWidth } from './use-scroll-x'
 
 export function useScroll(

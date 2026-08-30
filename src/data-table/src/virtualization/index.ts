@@ -1,14 +1,14 @@
 import type { RowKey } from '../interface'
-import type { VirtualListInst } from './vue/virtual-list'
+import type { VirtualListInst } from './vue/virtual-list-types'
 import { ResizeObserver } from '../../../_internal'
 
-export { default as VirtualList } from './vue/virtual-list'
+export { default as VirtualList } from './vue/VirtualList'
 export { ResizeObserver }
 export type {
   CommonScrollToOptions,
   VirtualListInst,
   ScrollTo as VirtualListScrollTo
-} from './vue/virtual-list'
+} from './vue/virtual-list-types'
 export type {
   VirtualListColumn,
   VirtualListItemData,

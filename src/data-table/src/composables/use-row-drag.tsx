@@ -1,20 +1,20 @@
 import type { HTMLAttributes, Ref, VNodeChild } from 'vue'
 import type { RowData, RowKey, TableIndexColumn, TmNode } from '../interface'
 import type { RowDropPlacement, TreeRowPath } from '../row-drag/interface'
-import type { RowDragPreviewBounds } from '../row-drag/row-drag-visual'
+import type { RowDragPreviewBounds } from '../row-drag/visual'
 import { h, onBeforeUpdate, onUnmounted, shallowRef } from 'vue'
+import { createRowDragAutoScroll } from '../row-drag/auto-scroll'
 import { moveFlatRow } from '../row-drag/flat-row-sort'
-import { createRowDragAutoScroll } from '../row-drag/row-drag-auto-scroll'
-import { resolveRowDragText } from '../row-drag/row-drag-label'
+import { resolveRowDragText } from '../row-drag/label'
+import { canMoveTreeRow, moveTreeRow } from '../row-drag/tree-row-sort'
 import {
   createRowDragPreview,
   createRowDropIndicator,
   hideRowDropIndicator,
   updateRowDragPreview,
   updateRowDropIndicator
-} from '../row-drag/row-drag-visual'
-import { canMoveTreeRow, moveTreeRow } from '../row-drag/tree-row-sort'
-import { createTreeRowPath } from '../utils'
+} from '../row-drag/visual'
+import { createTreeRowPath } from '../utils/index'
 
 interface UseRowDragOptions {
   clsPrefixRef: Ref<string>

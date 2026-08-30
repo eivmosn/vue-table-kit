@@ -11,7 +11,6 @@ import type {
 import type { TreeRowPath } from '../row-drag/interface'
 import { computed } from 'vue'
 import { call } from '../../../_utils'
-import { getColumnValue } from '../utils'
 import {
   insertRowAbove,
   insertRowBelow,
@@ -25,7 +24,8 @@ import {
   moveTreeNodeToBottom,
   moveTreeNodeToTop,
   moveTreeNodeUp
-} from './row-operations'
+} from '../row-drag/row-operations'
+import { getColumnValue } from '../utils/index'
 
 export interface TableRowEventRenderInfo {
   rowData: RowData

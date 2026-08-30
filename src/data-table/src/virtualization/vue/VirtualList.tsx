@@ -1,10 +1,9 @@
-import type { CSSProperties, PropType } from 'vue'
+import type { Component, CSSProperties, PropType, VNode } from 'vue'
 import type {
   VirtualListColumn,
   VirtualListItemData,
   VirtualListRenderCol,
-  VirtualListRenderItemWithCols,
-  VirtualListScrollToOptions
+  VirtualListRenderItemWithCols
 } from '../types'
 import { beforeNextFrameOnce, depx, pxfy } from 'seemly'
 import {
@@ -21,31 +20,20 @@ import {
 } from 'vue'
 import { ResizeObserver } from '../../../../_internal'
 import useStyle from '../../../../_mixins/use-style'
-import { ensureMaybeTouch, ensureWheelScale } from '../config'
 import { VariableHeightIndex } from '../core/variable-height'
 import style from '../styles/index.cssr'
+import { isHideByVShow } from './is-hidden'
+import { ensureMaybeTouch, ensureWheelScale } from './platform'
+import { createScrollTo } from './use-scroll-to'
 import { useXScroll } from './use-x-scroll'
-import { VirtualListRow } from './virtual-list-row'
+import { VirtualListRow } from './VirtualListRow'
 
-export interface ScrollTo {
-  (x: number, y: number): void
-  (options: { left?: number, top?: number } & CommonScrollToOptions): void
-  (options: { index: number } & CommonScrollToOptions): void
-  (options: { key: string | number } & CommonScrollToOptions): void
-  (options: { position: 'top' | 'bottom' } & CommonScrollToOptions): void
-  (options: VirtualListScrollToOptions): void
-}
-
-export interface CommonScrollToOptions {
-  behavior?: ScrollBehavior
-  debounce?: boolean
-}
-
-export interface VirtualListInst {
-  listElRef: HTMLElement
-  itemsElRef: HTMLElement | null
-  scrollTo: ScrollTo
-  remeasure: () => void
+/** 虚拟列表默认插槽的 props。 */
+interface VirtualListItemSlotProps {
+  item: VirtualListItemData
+  renderedCols: VNode | undefined
+  renderedItemWithCols: VNode | undefined
+  index: number | undefined
 }
 
 export default defineComponent({
@@ -74,7 +62,7 @@ export default defineComponent({
     itemResizable: Boolean,
     itemsStyle: [String, Object] as PropType<string | CSSProperties>,
     visibleItemsTag: {
-      type: [String, Object] as PropType<string | object>,
+      type: [String, Object] as PropType<string | Component>,
       default: 'div'
     },
     visibleItemsProps: Object,
@@ -189,41 +177,12 @@ export default defineComponent({
       return viewportItems
     })
 
-    const scrollTo: ScrollTo = (
-      options: VirtualListScrollToOptions | number,
-      y?: number
-    ): void => {
-      if (typeof options === 'number') {
-        scrollToPosition(options, y, 'auto')
-        return
-      }
-      const {
-        left,
-        top,
-        index,
-        key,
-        position,
-        behavior,
-        debounce = true
-      } = options
-      if (left !== undefined || top !== undefined) {
-        scrollToPosition(left, top, behavior)
-      }
-      else if (index !== undefined) {
-        scrollToIndex(index, behavior, debounce)
-      }
-      else if (key !== undefined) {
-        const toIndex = keyToIndexRef.value.get(key)
-        if (toIndex !== undefined)
-          scrollToIndex(toIndex, behavior, debounce)
-      }
-      else if (position === 'bottom') {
-        scrollToPosition(0, Number.MAX_SAFE_INTEGER, behavior)
-      }
-      else if (position === 'top') {
-        scrollToPosition(0, 0, behavior)
-      }
-    }
+    const { scrollTo, getAnchorIndex } = createScrollTo({
+      listElRef,
+      keyToIndexRef,
+      heightIndex,
+      getPaddingTopPx: () => depx(props.paddingTop)
+    })
 
     let isDeactivated = false
     let activateStateInitialized = false
@@ -248,69 +207,6 @@ export default defineComponent({
       if (!activateStateInitialized)
         activateStateInitialized = true
     })
-
-    let anchorIndex: number | undefined
-    let anchorTimerId: number | null = null
-
-    function scrollToIndex(
-      index: number,
-      behavior: ScrollToOptions['behavior'],
-      debounce: boolean
-    ): void {
-      const listEl = listElRef.value
-      if (listEl == null)
-        return
-      const targetTop = heightIndex.offsetOf(index) + depx(props.paddingTop)
-      if (!debounce) {
-        listEl.scrollTo({
-          left: 0,
-          top: targetTop,
-          behavior
-        })
-      }
-      else {
-        anchorIndex = index
-        if (anchorTimerId !== null)
-          window.clearTimeout(anchorTimerId)
-        anchorTimerId = window.setTimeout(() => {
-          anchorIndex = undefined
-          anchorTimerId = null
-        }, 16)
-
-        const { scrollTop, offsetHeight } = listEl
-        if (targetTop > scrollTop) {
-          const itemSize = heightIndex.getHeight(index)
-          if (targetTop + itemSize <= scrollTop + offsetHeight) {
-            // do nothing
-          }
-          else {
-            listEl.scrollTo({
-              left: 0,
-              top: targetTop + itemSize - offsetHeight,
-              behavior
-            })
-          }
-        }
-        else {
-          listEl.scrollTo({
-            left: 0,
-            top: targetTop,
-            behavior
-          })
-        }
-      }
-    }
-
-    function scrollToPosition(
-      left: number | undefined,
-      top: number | undefined,
-      behavior: ScrollToOptions['behavior']
-    ): void {
-      const listEl = listElRef.value
-      if (listEl == null)
-        return
-      listEl.scrollTo({ left, top, behavior })
-    }
 
     function handleItemResize(
       key: string | number,
@@ -339,16 +235,17 @@ export default defineComponent({
 
       const listEl = listElRef.value
       if (listEl != null) {
-        if (anchorIndex === undefined) {
+        const anchor = getAnchorIndex()
+        if (anchor === undefined) {
           const previousHeightSum = heightIndex.offsetOf(index)
           if (listEl.scrollTop > previousHeightSum)
             listEl.scrollBy(0, delta)
         }
         else {
-          if (index < anchorIndex) {
+          if (index < anchor) {
             listEl.scrollBy(0, delta)
           }
-          else if (index === anchorIndex) {
+          else if (index === anchor) {
             const previousHeightSum = heightIndex.offsetOf(index)
             if (
               height + previousHeightSum
@@ -447,16 +344,6 @@ export default defineComponent({
       scrollLeftRef.value = listEl.scrollLeft
     }
 
-    function isHideByVShow(el: HTMLElement): boolean {
-      let cursor: HTMLElement | null = el
-      while (cursor !== null) {
-        if (cursor.style.display === 'none')
-          return true
-        cursor = cursor.parentElement
-      }
-      return false
-    }
-
     const itemsStyleRef = computed(() => {
       void heightVersionRef.value
       const { itemResizable } = props
@@ -519,7 +406,7 @@ export default defineComponent({
                 style: this.itemsStyle
               }, [
                 h(
-                  visibleItemsTag as any,
+                  visibleItemsTag,
                   Object.assign(
                     {
                       class: 'i-virtual-list-visible-items',
@@ -541,7 +428,9 @@ export default defineComponent({
                           = renderItemWithCols != null
                             ? h(VirtualListRow, { index, item })
                             : undefined
-                        const itemVNode = (this.$slots.default as any)({
+                        const itemVNode = (this.$slots.default as (
+                          (props: VirtualListItemSlotProps) => VNode[]
+                        ))({
                           item,
                           renderedCols,
                           renderedItemWithCols,

@@ -6,7 +6,7 @@ import type {
 } from '../interface'
 import type { ColItem } from './use-group-header'
 import { computed } from 'vue'
-import { clampValueFollowCSSRules, getNumberColWidth } from '../utils'
+import { clampValueFollowCSSRules, getNumberColWidth } from '../utils/index'
 
 const DEFAULT_COLUMN_WIDTH = 128
 
