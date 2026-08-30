@@ -13,8 +13,8 @@ import {
   moveTreeNodeToBottom,
   moveTreeNodeToTop,
   moveTreeNodeUp
-} from '../src/composables/row-operations'
-import { extractNumeric, getColumnValue, groupConditionalStyles, resolveConditionalStyle } from '../src/utils'
+} from '../src/row-drag/row-operations'
+import { extractNumeric, getColumnValue, groupConditionalStyles, resolveConditionalStyle } from '../src/utils/index'
 
 function flatData(): RowData[] {
   return [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }]

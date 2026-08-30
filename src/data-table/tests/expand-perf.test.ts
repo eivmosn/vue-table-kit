@@ -44,7 +44,7 @@ describe('展开性能基准', () => {
     })
     const tCreate = performance.now() - t0
 
-    // 测量 flatten（use-body-data 的 flattenRows 逻辑）
+    // 测量 flatten（useBodyData 的 flattenRows 逻辑）
     const t1 = performance.now()
     const expandedKeys = new Set<number | string>([1])
     const flat: any[] = []
