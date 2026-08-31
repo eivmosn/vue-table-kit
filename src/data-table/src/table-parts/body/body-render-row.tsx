@@ -36,6 +36,7 @@ export function renderExpandedBodyRow(
         class={[
           `${clsPrefix}-data-table-td`,
           `${clsPrefix}-data-table-td--last-col`,
+          stickyExpandedRows && `${clsPrefix}-data-table-td--expanded`,
           displayedRowIndex + 1 === rowCount
           && `${clsPrefix}-data-table-td--last-row`
         ]}

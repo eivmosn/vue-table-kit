@@ -123,8 +123,10 @@ export const dataTableCellStyles: CNode[] = [
         position: sticky;
         left: 0;
         overflow: hidden;
-        margin: calc(var(--i-th-padding) * -1);
-        padding: var(--i-th-padding);
+        /* The parent body cell has no padding in sticky mode, so the detail
+           container can provide the body spacing directly. */
+        margin: 0;
+        padding: var(--i-td-padding);
         box-sizing: border-box;
       `),
     cM('striped', 'background-color: var(--i-merged-td-color-striped);', [
@@ -211,6 +213,12 @@ export const dataTableCellStyles: CNode[] = [
     ]),
     cM('last-row', `
         box-shadow: none;
+      `),
+    // Sticky expanded content owns the body-cell padding itself. Removing
+    // the parent padding keeps its left edge aligned with regular rows and
+    // avoids relying on invalid `calc()` expressions for shorthand values.
+    cM('expanded', `
+        padding: 0;
       `),
     cM('show-line', 'position: relative;', [
       // fixed-left：线在右边框（朝向内容侧）
