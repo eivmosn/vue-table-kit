@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import ColumnFixedPage from './pages/ColumnFixed.vue'
+import ColumnResizePage from './pages/ColumnResize.vue'
 import DefaultPage from './pages/Default.vue'
+import GroupHeaderPage from './pages/GroupHeader.vue'
+import SelectionMultiplePage from './pages/SelectionMultiple.vue'
+import SelectionSinglePage from './pages/SelectionSingle.vue'
+import SpanPage from './pages/Span.vue'
 import TreePage from './pages/Tree.vue'
 
 // demo 页面路由表：hash 路径 -> 页面组件 + 导航文案
 const routes = [
   { path: '/default', label: '基础表格', component: DefaultPage },
-  { path: '/tree', label: '树形表格', component: TreePage }
+  { path: '/column-fixed', label: '列固定', component: ColumnFixedPage },
+  { path: '/span', label: '合并单元格', component: SpanPage },
+  { path: '/column-resize', label: '列宽拖拽', component: ColumnResizePage },
+  { path: '/selection-single', label: '行单选', component: SelectionSinglePage },
+  { path: '/selection-multiple', label: '行多选', component: SelectionMultiplePage },
+  { path: '/group-header', label: '表头分组', component: GroupHeaderPage },
+  { path: '/tree', label: '树形表格', component: TreePage },
 ] as const
 
 type RoutePath = typeof routes[number]['path']
@@ -69,6 +81,7 @@ window.addEventListener('hashchange', () => {
   gap: 10px;
   padding: 10px;
   border-bottom: 1px solid #f0f0f0;
+  flex-wrap: wrap;
 }
 
 .demo__content {

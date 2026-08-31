@@ -63,10 +63,11 @@ const columns: DataTableColumns<Row> = [
       v-model:data="rows"
       :columns="columns"
       :row-key="(row: Row) => row.id"
-      :bordered="false"
+      :bordered="true"
       :max-height="380"
-      :single-line="true"
-      :single-column="true"
+      :single-line="false"
+      :single-column="false"
+      striped
     />
   </div>
 </template>
