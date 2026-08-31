@@ -40,11 +40,11 @@ const expandedRowKeys = ref<number[]>([3, 4])
 const columns: DataTableColumns<Row> = [
   {
     type: 'expand',
-    width: 48,
+    width: 12,
     // 仅司龄 >= 3 年的行允许展开
     expandable: row => row.years >= 3,
     renderExpand: row => h('div', { class: 'expand-detail' }, [
-      h('p', { class: 'expand-detail__intro' }, row.intro),
+      h('div', { class: 'expand-detail__intro' }, row.intro),
       h('div', { class: 'expand-detail__grid' }, [
         h('span', `部门：${row.dept}`),
         h('span', `岗位：${row.title}`),
@@ -74,7 +74,7 @@ const columns: DataTableColumns<Row> = [
       :columns="columns"
       :row-key="(row: Row) => row.id"
       :bordered="true"
-      :max-height="400"
+      :max-height="800"
       :single-line="false"
       striped
     />
