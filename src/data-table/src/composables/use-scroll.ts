@@ -58,6 +58,9 @@ export function useScroll(
   const rightActiveFixedColKeyRef = shallowRef<ColumnKey | null>(null)
   const rightActiveFixedChildrenColKeysRef = shallowRef<ColumnKey[]>([])
   const bodyVerticalScrollAtBottomRef = shallowRef(false)
+  // 数据区是否存在纵向溢出（内容高度超过可视高度）。
+  // 无溢出时最后一行已贴住表格底边框，last-row 的底部阴影应与外框重叠抵消。
+  const hasVerticalOverflowRef = shallowRef(false)
 
   const styleScrollXRef = computed(() => {
     return formatLength(scrollXRef.value)
@@ -251,6 +254,7 @@ export function useScroll(
    */
   function syncBodyVerticalScrollState(body: HTMLElement): void {
     const hasVerticalOverflow = body.scrollHeight > body.clientHeight + 1
+    hasVerticalOverflowRef.value = hasVerticalOverflow
     bodyVerticalScrollAtBottomRef.value
       = hasVerticalOverflow
         && body.scrollTop + body.clientHeight >= body.scrollHeight - 1
@@ -354,6 +358,7 @@ export function useScroll(
     setHeaderScrollLeft,
     explicitlyScrollableRef,
     xScrollableRef,
-    bodyVerticalScrollAtBottomRef
+    bodyVerticalScrollAtBottomRef,
+    hasVerticalOverflowRef
   }
 }

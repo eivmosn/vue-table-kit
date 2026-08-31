@@ -199,7 +199,8 @@ export default defineComponent({
       fixedColumnRightMapRef,
       xScrollableRef,
       explicitlyScrollableRef,
-      bodyVerticalScrollAtBottomRef
+      bodyVerticalScrollAtBottomRef,
+      hasVerticalOverflowRef
     } = useScroll(props, {
       bodyWidthRef,
       mainTableInstRef,
@@ -218,16 +219,21 @@ export default defineComponent({
         = props
       if (bottomBordered !== undefined)
         return bottomBordered
-      // 存在边界高度或固定汇总时，最后一行边框动态跟随纵向滚动到底状态：
-      // 未到底保留边框，滚到底(最后一行为表末尾)时去掉避免与底部/summary 重叠
+      // 存在边界高度或固定汇总时，最后一行边框动态跟随纵向滚动状态：
+      // - 有溢出且未滚到底：保留边框（最后一行不在表格末尾）
+      // - 有溢出且滚到底：去掉避免与底部/summary 重叠
+      // - 无溢出：最后一行已贴住表格底边框，去掉阴影避免与外框重叠
       if (mergedBorderedRef.value) {
         const hasBoundedHeight
           = flexHeight
             || maxHeight !== undefined
             || minHeight !== undefined
-        return hasBoundedHeight && !bodyVerticalScrollAtBottomRef.value
+        return hasBoundedHeight
+          && hasVerticalOverflowRef.value
+          && !bodyVerticalScrollAtBottomRef.value
       }
-      return true
+      // 无外框时最后一行同样不需要底部阴影
+      return false
     })
     provide(dataTableThemeKey, {
       props,

@@ -108,6 +108,21 @@ export const dataTableTableStyles: CNode[] = [
         overflow: hidden;
       `)
   ]),
+  // 无外框时表头与汇总区的横向分隔边框一并去掉，margin 补偿同步重置
+  cNotM('bordered', [
+    cB('data-table-th', `
+        border-bottom: 0;
+      `),
+    cB('data-table-base-table-summary', `
+        margin-top: 0;
+        border-top: 0;
+      `, [
+      cM('top', `
+          margin-bottom: 0;
+          border-bottom: 0;
+        `)
+    ])
+  ]),
   cB('data-table-base-table', [
     cM('transition-disabled', [
       cB('data-table-th', [c('&::after, &::before', 'transition: none;')]),
