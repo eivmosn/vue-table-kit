@@ -114,6 +114,11 @@ export function renderDataTableCell(
     const value = getColumnValue(row, key)
     cell = renderCell ? renderCell(value, row, column) : value as VNodeChild
   }
+  // 数组值（如 tags）直接作为 vnode children 时，Vue 会保留原数组引用并在
+  // patch 时写回（c2[i] = normalizeVNode），若该数组是响应式数组会触发渲染循环。
+  // 这里浅拷贝一份，阻断写回。
+  if (Array.isArray(cell))
+    cell = cell.slice()
   if (!ellipsis)
     return cell
   if (shouldShowNativeTitle(column)) {
