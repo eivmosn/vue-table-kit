@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import ColumnFixedPage from './pages/ColumnFixed.vue'
 import ColumnResizePage from './pages/ColumnResize.vue'
 import DefaultPage from './pages/Default.vue'
+import ExpandPage from './pages/Expand.vue'
 import FlexHeight from './pages/FlexHeight.vue'
 import GroupHeaderPage from './pages/GroupHeader.vue'
 import MinHeightPage from './pages/MinHeight.vue'
@@ -21,6 +22,7 @@ const routes = [
   { path: '/selection-single', label: '行单选', component: SelectionSinglePage },
   { path: '/selection-multiple', label: '行多选', component: SelectionMultiplePage },
   { path: '/group-header', label: '表头分组', component: GroupHeaderPage },
+  { path: '/expand', label: '行展开', component: ExpandPage },
   { path: '/summary', label: '总结栏', component: SummaryPage },
   { path: '/flex-height', label: '自适应高度', component: FlexHeight },
   { path: '/min-height', label: '最小高度', component: MinHeightPage },
