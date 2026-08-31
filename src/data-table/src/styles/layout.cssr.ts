@@ -28,6 +28,11 @@ export const dataTableLayoutStyles: CNode[] = [
     ])
   ]),
   cM('flex-height', [
+    // 根元素撑满父容器，内部 wrapper/base-table/body 的 flex-grow 才有
+    // 可分配空间；否则根高度由内容决定，自适应高度不会生效。
+    c('&', `
+        height: 100%;
+      `),
     c('>', [
       cB('data-table-wrapper', `
           min-height: 0;
