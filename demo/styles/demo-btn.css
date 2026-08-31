@@ -1,0 +1,24 @@
+ .btn {
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+     gap: 6px;
+     padding: 8px 16px;
+     border-radius: 6px;
+     font-size: 14px;
+     font-weight: 500;
+     cursor: pointer;
+     transition: all 0.2s ease;
+     border: 1px solid transparent;
+     font-family: inherit;
+ }
+
+ .btn {
+     background-color: #2563eb;
+     color: #ffffff;
+ }
+
+ .btn:hover {
+     background-color: #1d4ed8;
+     box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
+ }
