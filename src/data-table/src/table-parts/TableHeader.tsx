@@ -166,6 +166,10 @@ export default defineComponent({
          * @returns 当前列的拖拽手柄节点
          */
         function renderResizeButton(): VNodeChild {
+          // 最后一列不允许拖拽：调整它会同时改变表格总宽，
+          // 在有边界高度的场景下容易造成列宽与实际内容错位
+          if (isLast)
+            return null
           if (!isColumnResizable(column, fixed || false, showLineKeysSetRef))
             return null
           return (
