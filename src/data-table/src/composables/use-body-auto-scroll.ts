@@ -22,8 +22,9 @@ export function useBodyAutoScroll(
       return null
     const config = value === true ? {} : value
     return {
-      speed: Math.max(1, config.speed ?? 1200),
-      scrollTop: Math.max(0, config.scrollTop ?? 40),
+      // 每秒滚动的像素数：数值越大滚动越快。默认 50px/s 的平缓速度，
+      // 既能看清内容又不会像旧默认（间隔 1200ms）那样几乎静止。
+      speed: Math.max(1, config.speed ?? 50),
       loop: config.loop ?? false,
       hoverable: config.hoverable ?? true
     }
@@ -34,6 +35,9 @@ export function useBodyAutoScroll(
   let paused = false
   let loopResetPending = false
   let container: HTMLElement | null = null
+  // 每帧位移的小数累积器：speed 较小时每帧不足 1px，直接赋值 scrollTop
+  // 会被部分浏览器取整吞掉（Firefox 等），凑满 1px 再应用保证平滑滚动
+  let fractionalScroll = 0
 
   /** 暂停自动滚动动画。 */
   function pause(): void {
@@ -61,6 +65,7 @@ export function useBodyAutoScroll(
       animationFrame = null
     }
     lastTime = 0
+    fractionalScroll = 0
     loopResetPending = false
     removeHoverListeners()
   }
@@ -81,28 +86,34 @@ export function useBodyAutoScroll(
       animationFrame = requestAnimationFrame(run)
       return
     }
-    if (!paused && config.scrollTop > 0) {
+    if (!paused && config.speed > 0) {
       const maxScrollTop = container.scrollHeight - container.clientHeight
       if (maxScrollTop <= 0 && !config.loop) {
         stop()
         return
       }
       if (maxScrollTop > 0) {
-        const distance = config.scrollTop * elapsed / config.speed
-        const nextTop = container.scrollTop + distance
-        if (nextTop >= maxScrollTop) {
-          if (config.loop) {
-            container.scrollTop = 0
-            loopResetPending = true
+        // speed 语义：每秒滚动像素数，按帧间隔折算本帧位移，
+        // 小数部分累积到满 1px 再应用
+        fractionalScroll += config.speed * elapsed / 1000
+        const step = Math.floor(fractionalScroll)
+        if (step > 0) {
+          fractionalScroll -= step
+          const nextTop = container.scrollTop + step
+          if (nextTop >= maxScrollTop) {
+            if (config.loop) {
+              container.scrollTop = 0
+              loopResetPending = true
+            }
+            else {
+              container.scrollTop = maxScrollTop
+              stop()
+              return
+            }
           }
           else {
-            container.scrollTop = maxScrollTop
-            stop()
-            return
+            container.scrollTop = nextTop
           }
-        }
-        else {
-          container.scrollTop = nextTop
         }
       }
     }
