@@ -8,10 +8,15 @@
   "exports": {
     ".": {
       "types": "./es/index.d.ts",
-      "import": "./es/index.mjs",
-      "require": "./lib/index.js"
-    },
-    "./*": "./*"
+      "import": {
+        "types": "./es/index.d.ts",
+        "default": "./es/index.mjs"
+      },
+      "require": {
+        "types": "./lib/index.d.ts",
+        "default": "./lib/index.js"
+      }
+    }
   },
   "main": "lib/index.js",
   "module": "es/index.mjs",
@@ -22,10 +27,8 @@
     "README.md",
     "dist",
     "es",
-    "generic",
     "lib",
-    "volar.d.ts",
-    "web-types.json"
+    "volar.d.ts"
   ],
   "engines": {
     "node": ">=20"
