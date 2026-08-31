@@ -200,7 +200,8 @@ export default defineComponent({
       xScrollableRef,
       explicitlyScrollableRef,
       bodyVerticalScrollAtBottomRef,
-      hasVerticalOverflowRef
+      hasVerticalOverflowRef,
+      hasBottomGapRef
     } = useScroll(props, {
       bodyWidthRef,
       mainTableInstRef,
@@ -219,18 +220,20 @@ export default defineComponent({
         = props
       if (bottomBordered !== undefined)
         return bottomBordered
-      // 存在边界高度或固定汇总时，最后一行边框动态跟随纵向滚动状态：
-      // - 有溢出且未滚到底：保留边框（最后一行不在表格末尾）
-      // - 有溢出且滚到底：去掉避免与底部/summary 重叠
-      // - 无溢出：最后一行已贴住表格底边框，去掉阴影避免与外框重叠
+      // 存在边界高度或固定汇总时，last-row 底部阴影始终动态判断是否到达底部：
+      // - 有滚动：未滚到底显示，滚到底隐藏（避免与外框/summary 重叠）
+      // - 无滚动：内容未贴底（flexHeight/minHeight 撑出空白）显示，
+      //   贴底（maxHeight 下内容恰好填满容器）隐藏避免与外框重叠
       if (mergedBorderedRef.value) {
         const hasBoundedHeight
           = flexHeight
             || maxHeight !== undefined
             || minHeight !== undefined
-        return hasBoundedHeight
-          && hasVerticalOverflowRef.value
-          && !bodyVerticalScrollAtBottomRef.value
+        if (!hasBoundedHeight)
+          return false
+        if (hasVerticalOverflowRef.value)
+          return !bodyVerticalScrollAtBottomRef.value
+        return hasBottomGapRef.value
       }
       // 无外框时最后一行同样不需要底部阴影
       return false

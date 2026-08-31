@@ -59,8 +59,12 @@ export function useScroll(
   const rightActiveFixedChildrenColKeysRef = shallowRef<ColumnKey[]>([])
   const bodyVerticalScrollAtBottomRef = shallowRef(false)
   // 数据区是否存在纵向溢出（内容高度超过可视高度）。
-  // 无溢出时最后一行已贴住表格底边框，last-row 的底部阴影应与外框重叠抵消。
   const hasVerticalOverflowRef = shallowRef(false)
+  // 无溢出时，内容底与容器底之间是否有空白。
+  // flexHeight / minHeight 会把容器高度撑开，最后一行并不贴底，此时
+  // last-row 的底部阴影需要保留；而 maxHeight 下内容恰好填满容器时
+  // 最后一行贴住外框底边框，阴影与外框重叠需要隐藏。
+  const hasBottomGapRef = shallowRef(false)
 
   const styleScrollXRef = computed(() => {
     return formatLength(scrollXRef.value)
@@ -255,6 +259,16 @@ export function useScroll(
   function syncBodyVerticalScrollState(body: HTMLElement): void {
     const hasVerticalOverflow = body.scrollHeight > body.clientHeight + 1
     hasVerticalOverflowRef.value = hasVerticalOverflow
+    // 无滚动时判断内容底与容器底之间是否有空白：
+    // minHeight 会同时作用在容器上（min-height: inherit），scrollHeight 被
+    // 撑到与 clientHeight 相等而失真，因此改用内容元素自身的高度判断。
+    const contentElement = body.firstElementChild as HTMLElement | null
+    const contentHeight
+      = contentElement !== null
+        ? contentElement.offsetHeight
+        : body.scrollHeight
+    hasBottomGapRef.value
+      = !hasVerticalOverflow && contentHeight < body.clientHeight - 1
     bodyVerticalScrollAtBottomRef.value
       = hasVerticalOverflow
         && body.scrollTop + body.clientHeight >= body.scrollHeight - 1
@@ -359,6 +373,7 @@ export function useScroll(
     explicitlyScrollableRef,
     xScrollableRef,
     bodyVerticalScrollAtBottomRef,
-    hasVerticalOverflowRef
+    hasVerticalOverflowRef,
+    hasBottomGapRef
   }
 }
