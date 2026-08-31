@@ -3,10 +3,13 @@ import { computed, ref } from 'vue'
 import ColumnFixedPage from './pages/ColumnFixed.vue'
 import ColumnResizePage from './pages/ColumnResize.vue'
 import DefaultPage from './pages/Default.vue'
+import FlexHeight from './pages/FlexHeight.vue'
 import GroupHeaderPage from './pages/GroupHeader.vue'
+import MinHeightPage from './pages/MinHeight.vue'
 import SelectionMultiplePage from './pages/SelectionMultiple.vue'
 import SelectionSinglePage from './pages/SelectionSingle.vue'
 import SpanPage from './pages/Span.vue'
+import SummaryPage from './pages/Summary.vue'
 import TreePage from './pages/Tree.vue'
 
 // demo 页面路由表：hash 路径 -> 页面组件 + 导航文案
@@ -18,6 +21,9 @@ const routes = [
   { path: '/selection-single', label: '行单选', component: SelectionSinglePage },
   { path: '/selection-multiple', label: '行多选', component: SelectionMultiplePage },
   { path: '/group-header', label: '表头分组', component: GroupHeaderPage },
+  { path: '/summary', label: '总结栏', component: SummaryPage },
+  { path: '/flex-height', label: '自适应高度', component: FlexHeight },
+  { path: '/min-height', label: '最小高度', component: MinHeightPage },
   { path: '/tree', label: '树形表格', component: TreePage },
 ] as const
 
@@ -88,5 +94,6 @@ window.addEventListener('hashchange', () => {
   flex: 1;
   padding: 10px;
   min-height: 0;
+  overflow: scroll;
 }
 </style>

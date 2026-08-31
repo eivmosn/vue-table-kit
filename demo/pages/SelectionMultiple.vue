@@ -14,9 +14,16 @@ interface Row {
 
 const owners = ['张伟', '李娜', '王芳', '刘洋', '陈静']
 const tasks = [
-  '重构滚动条样式', '补齐虚拟滚动单测', '优化首屏渲染耗时', '修复拖拽边界问题',
-  '编写组件文档', '整理发布流程', '评审合并单元格布局', '接入暗色主题变量',
-  '处理无障碍标注', '升级构建工具链',
+  '重构滚动条样式',
+  '补齐虚拟滚动单测',
+  '优化首屏渲染耗时',
+  '修复拖拽边界问题',
+  '编写组件文档',
+  '整理发布流程',
+  '评审合并单元格布局',
+  '接入暗色主题变量',
+  '处理无障碍标注',
+  '升级构建工具链',
 ]
 
 const rows = ref<Row[]>(
@@ -57,10 +64,12 @@ const columns: DataTableColumns<Row> = [
   <div>
     <p class="hint">
       多选模式，已选 {{ checkedRowKeys.length }} 项：
+    </p>
+    <div class="chip-list">
       <span v-for="row in checkedRows" :key="row.id" class="chip">
         {{ row.task }}
       </span>
-    </p>
+    </div>
     <DataTable
       v-model:data="rows"
       v-model:checked-row-keys="checkedRowKeys"
@@ -81,9 +90,16 @@ const columns: DataTableColumns<Row> = [
   font-size: 13px;
 }
 
+.chip-list {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
 .chip {
   display: inline-block;
-  margin-left: 6px;
   padding: 1px 8px;
   border: 1px solid #91caff;
   border-radius: 10px;
