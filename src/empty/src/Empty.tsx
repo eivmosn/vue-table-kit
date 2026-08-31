@@ -43,9 +43,9 @@ export default defineComponent({
     return (
       <div
         class={`${mergedClsPrefix}-empty`}
-        style={this.cssVars as any}
+        style={this.cssVars}
       >
-        No Data
+        暂无数据
       </div>
     )
   }
