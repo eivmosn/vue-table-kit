@@ -1,7 +1,6 @@
 import type { CSSProperties, HTMLAttributes, VNodeChild } from 'vue'
 import type { EllipsisProps } from '../../../ellipsis/src/Ellipsis'
 import type { ColumnKey, InternalRowData, RowData } from './basic'
-import type { DataTableCellType, DataTableCellTypeOptions } from './cell'
 
 export type Ellipsis = boolean | EllipsisProps
 
@@ -19,10 +18,6 @@ export interface CommonColumnInfo<T = InternalRowData> {
   cellProps?: (rowData: T, rowIndex: number) => HTMLAttributes
   // 是否可进入编辑；仅 editable 模式开启时生效。默认普通列可编辑
   editable?: boolean
-  /** 内置单元格展示类型；仅影响非编辑态。 */
-  cellType?: DataTableCellType
-  /** 内置单元格展示类型的配置。 */
-  cellTypeOptions?: DataTableCellTypeOptions<T>
 }
 
 export type TableColumnTitle

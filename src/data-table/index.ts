@@ -10,9 +10,6 @@ export type {
   DataTableCellEventHandler,
   DataTableCellEventParams,
   DataTableCellSlotProps,
-  DataTableCellType,
-  DataTableCellTypeContext,
-  DataTableCellTypeOptions,
   TableColumn as DataTableColumn,
   TableColumnGroup as DataTableColumnGroup,
   ColumnKey as DataTableColumnKey,
@@ -43,8 +40,5 @@ export type {
   DataTableSummaryPosition,
   DataTableSummaryRow,
   SummaryRowData as DataTableSummaryRowData,
-  DataTableTagItem,
-  DataTableTagOptions,
-  DataTableTagType,
   DataTableThemeOverrides
 } from './src/interface'

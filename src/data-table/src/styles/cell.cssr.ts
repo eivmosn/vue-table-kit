@@ -1,7 +1,6 @@
 import type { CNode } from 'css-render'
 import { c, cB, cE, cM, cNotM } from '../../../_utils/cssr'
 import { iconSwitchTransition } from '../../../_utils/transitions/icon-switch.cssr'
-import { cellTypeStyle, cellTypeTagsStyle } from './cell-types.cssr'
 import { columnResizeButtonStyle } from './column-resize.cssr'
 
 const fixedColumnStyle = createFixedColumnStyle()
@@ -270,9 +269,7 @@ export const dataTableCellStyles: CNode[] = [
         text-align: center;
       `),
     fixedColumnStyle
-  ]),
-  cellTypeStyle,
-  cellTypeTagsStyle
+  ])
 ]
 
 function createFixedColumnStyle(): CNode[] {

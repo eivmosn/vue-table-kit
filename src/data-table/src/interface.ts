@@ -1,6 +1,5 @@
 export * from './types/auto-scroll'
 export * from './types/basic'
-export * from './types/cell'
 export * from './types/column'
 export * from './types/conditional'
 export * from './types/edit'
