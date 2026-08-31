@@ -3,9 +3,12 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // demo 站点：root 指向 demo/，index.html 与入口都在这里
+  root: 'demo',
   plugins: [vue()],
   resolve: {
     alias: {
+      // @ 仍指向库源码目录，demo 内可用 @/ 引用
       '@': fileURLToPath(new URL('./src', import.meta.url))
     }
   },

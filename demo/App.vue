@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { ConditionalStyleRule, DataTableColumns, DataTableContextmenuParams, DataTableSummaryRow, DataTableTagType, DataTableThemeOverrides } from './data-table'
-import { ref } from 'vue'
-import { DataTable } from './data-table'
+import type { ConditionalStyleRule, DataTableColumns, DataTableContextmenuParams, DataTableSummaryRow, DataTableTagType, DataTableThemeOverrides } from '../src/data-table'
+import { nextTick, ref, watch } from 'vue'
+import { DataTable } from '../src/data-table'
 
 interface Row {
   id: number
@@ -20,6 +20,19 @@ const darkMode = ref(false)
 const checkedRowKeys = ref<number[]>([2])
 const expandedRowKeys = ref<number[]>([1])
 
+// 精确测量单次展开/折叠的响应式+渲染耗时
+watch(expandedRowKeys, async () => {
+  const t0 = performance.now()
+  await nextTick()
+  const t1 = performance.now()
+  await nextTick()
+  const t2 = performance.now()
+  console.warn(`[展开测量] 首次 flush ${Math.round(t1 - t0)}ms, 二次 flush ${Math.round(t2 - t1)}ms, 合计 ${Math.round(t2 - t0)}ms`)
+  requestAnimationFrame(() => {
+    console.warn(`[展开测量] +1 帧后总计 ${Math.round(performance.now() - t0)}ms`)
+  })
+})
+
 function statusTagType(value: unknown): DataTableTagType {
   switch (String(value)) {
     case '1': return 'success'
@@ -31,8 +44,8 @@ function statusTagType(value: unknown): DataTableTagType {
 }
 
 // 性能验证：3 万行 × 200 列
-const ROW_COUNT = 120
-const DATA_COLUMN_COUNT = 100
+const ROW_COUNT = 30000
+const DATA_COLUMN_COUNT = 200
 
 /** 生成一行数据，包含 200 个动态字段 c0..c199 */
 function makeRow(index: number): Row {
@@ -75,10 +88,10 @@ const dataColumns: DataTableColumns<Row> = Array.from({ length: DATA_COLUMN_COUN
 }))
 
 const columns: DataTableColumns<Row> = [
-  // { type: 'index', title: '序号', fixed: 'left', draggable: true, draggableText(_, rowIndex) {
-  //   return `${rowIndex}`
-  // }, },
-  // { type: 'selection', fixed: 'left', multiple: true },
+  { type: 'index', title: '序号', fixed: 'left', draggable: true, draggableText(_, rowIndex) {
+    return `${rowIndex}`
+  }, },
+  { type: 'selection', fixed: 'left', multiple: true },
   { title: '任务名称', key: 'name', width: 220, resizable: true },
   {
     title: '状态',
@@ -158,7 +171,9 @@ const tableThemeOverrides: DataTableThemeOverrides = {
 
 function toggleLoading(): void {
   loading.value = true
-  window.setTimeout(() => { loading.value = false }, 800)
+  window.setTimeout(() => {
+    loading.value = false
+  }, 800)
 }
 
 // 统一处理 header/cell/summary 三种区域的右键

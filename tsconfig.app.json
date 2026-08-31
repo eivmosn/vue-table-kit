@@ -16,7 +16,7 @@
     "isolatedModules": true,
     "skipLibCheck": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "demo/**/*.ts", "demo/**/*.vue"],
   "exclude": ["src/data-table/demos", "src/data-table/tests"],
   "vueCompilerOptions": {
     "target": 3

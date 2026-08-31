@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { DataTableColumns, DataTableThemeOverrides } from './data-table'
+import type { DataTableColumns, DataTableThemeOverrides } from '../src/data-table'
 import { h, ref } from 'vue'
-import { DataTable } from './data-table'
+import { DataTable } from '../src/data-table'
 
 interface Row {
   id: number
@@ -34,7 +34,7 @@ const columns: DataTableColumns<Row> = [
     key: 'status',
     width: 120,
     align: 'center',
-    render: row => h('span', { class: 'table-tag', 'data-tone': row.status === '运行中' ? 'success' : row.status === '告警' ? 'warning' : 'neutral' }, row.status)
+    render: row => h('span', { 'class': 'table-tag', 'data-tone': row.status === '运行中' ? 'success' : row.status === '告警' ? 'warning' : 'neutral' }, row.status)
   },
   { title: '负责人', key: 'owner', width: 140 },
   { title: '金额', key: 'amount', width: 140, align: 'right', render: row => `¥ ${row.amount.toLocaleString()}` },
@@ -67,7 +67,9 @@ const tableThemeOverrides: DataTableThemeOverrides = {
 
 function toggleLoading(): void {
   loading.value = true
-  window.setTimeout(() => { loading.value = false }, 800)
+  window.setTimeout(() => {
+    loading.value = false
+  }, 800)
 }
 </script>
 
