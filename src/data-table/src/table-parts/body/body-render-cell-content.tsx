@@ -150,7 +150,11 @@ export function renderBodyCellContent(context: BodyCellContentContext): VNodeChi
         index:
           visibleRowNumberMap.get(cellRowKey)
           ?? cellActualRowIndex + 1,
-        rowIndex: cellActualRowIndex,
+        // draggableText 的 rowIndex 与序号单元格显示的数字保持一致：
+        // 使用视觉可见行号（从 1 起），而非分页源原始索引（树形/展开行会跑偏）。
+        rowIndex:
+          visibleRowNumberMap.get(cellRowKey)
+          ?? cellActualRowIndex + 1,
         rowData: cellRowData,
         rowKey: cellRowKey,
         treeNode: cellTmNode as TmNode

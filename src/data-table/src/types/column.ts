@@ -80,6 +80,10 @@ export type TableIndexColumn<T = InternalRowData> = {
   title?: TableIndexColumnTitle
   renderHeader?: Exclude<TableIndexColumnTitle, string>
   draggable?: boolean
+  /**
+   * 拖拽胶囊文案。函数形式的 `rowIndex` 是视觉可见行号（从 1 起），
+   * 与序号单元格显示的数字一致，而非分页数据源中的原始索引。
+   */
   draggableText?: string | ((rowData: T, rowIndex: number) => string)
 
   resizable?: never

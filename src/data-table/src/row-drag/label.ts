@@ -20,7 +20,7 @@ function getRowDragLabel(rowData: RowData): string {
  *
  * @param column - 当前序号列配置
  * @param rowData - 当前行数据
- * @param rowIndex - 当前页中从零开始的行索引
+ * @param rowIndex - 视觉可见行号（从 1 起），与序号单元格显示的数字一致
  * @returns 最终展示在胶囊中的完整文案
  */
 export function resolveRowDragText(
