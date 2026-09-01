@@ -42,7 +42,9 @@ const columns: DataTableColumns<Row> = [
 
 <template>
   <div>
-    <p class="hint">按住行首「#」列的拖拽把手上下移动行，胶囊展示目标行号</p>
+    <p class="hint">
+      按住行首「#」列的拖拽把手上下移动行，胶囊展示目标行号
+    </p>
     <DataTable
       v-model:data="rows"
       :columns="columns"

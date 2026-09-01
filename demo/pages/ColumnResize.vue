@@ -58,7 +58,9 @@ const columns: DataTableColumns<Row> = [
 
 <template>
   <div>
-    <p class="hint">拖动表头单元格右侧边缘调整列宽（部分列带最小/最大宽度限制）</p>
+    <p class="hint">
+      拖动表头单元格右侧边缘调整列宽（部分列带最小/最大宽度限制）
+    </p>
     <DataTable
       v-model:data="rows"
       :columns="columns"

@@ -143,7 +143,9 @@ const summaryMultiple: DataTableCreateSummary<Row> = (tableData): DataTableSumma
 <template>
   <div class="summary-demo">
     <section>
-      <h3 class="title">1. 普通汇总（不固定，随内容滚动）</h3>
+      <h3 class="title">
+        1. 普通汇总（不固定，随内容滚动）
+      </h3>
       <DataTable
         v-model:data="rows"
         :columns="columns"
@@ -156,7 +158,9 @@ const summaryMultiple: DataTableCreateSummary<Row> = (tableData): DataTableSumma
     </section>
 
     <section>
-      <h3 class="title">2. 固定底部汇总</h3>
+      <h3 class="title">
+        2. 固定底部汇总
+      </h3>
       <DataTable
         v-model:data="rows"
         :columns="columns"
@@ -169,7 +173,9 @@ const summaryMultiple: DataTableCreateSummary<Row> = (tableData): DataTableSumma
     </section>
 
     <section>
-      <h3 class="title">3. 固定顶部汇总</h3>
+      <h3 class="title">
+        3. 固定顶部汇总
+      </h3>
       <DataTable
         v-model:data="rows"
         :columns="columns"
@@ -182,7 +188,9 @@ const summaryMultiple: DataTableCreateSummary<Row> = (tableData): DataTableSumma
     </section>
 
     <section>
-      <h3 class="title">4. 多行自定义汇总（顶部统计 + 底部合计/平均）</h3>
+      <h3 class="title">
+        4. 多行自定义汇总（顶部统计 + 底部合计/平均）
+      </h3>
       <DataTable
         v-model:data="rows"
         :columns="columns"

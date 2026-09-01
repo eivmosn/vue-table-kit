@@ -56,7 +56,9 @@ const columns: DataTableColumns<Row> = [
 
 <template>
   <div>
-    <p class="hint">多级表头：列按「基本信息 / 季度绩效」分组</p>
+    <p class="hint">
+      多级表头：列按「基本信息 / 季度绩效」分组
+    </p>
     <DataTable
       v-model:data="rows"
       :columns="columns"

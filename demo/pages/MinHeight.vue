@@ -35,7 +35,9 @@ const columns: DataTableColumns<Row> = [
 
 <template>
   <div>
-    <p class="hint">5 条数据 + min-height 300：内容未贴底，最后一行底部阴影应保留</p>
+    <p class="hint">
+      5 条数据 + min-height 300：内容未贴底，最后一行底部阴影应保留
+    </p>
     <DataTable
       v-model:data="rows"
       :columns="columns"

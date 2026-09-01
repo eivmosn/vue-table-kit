@@ -78,7 +78,9 @@ const columns: DataTableColumns<Row> = [
 
 <template>
   <div>
-    <p class="hint">部门与小组两列按分组纵向合并单元格</p>
+    <p class="hint">
+      部门与小组两列按分组纵向合并单元格
+    </p>
     <DataTable
       v-model:data="rows"
       :columns="columns"

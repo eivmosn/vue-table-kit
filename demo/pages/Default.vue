@@ -68,6 +68,11 @@ const columns: DataTableColumns<Row> = [
       :single-line="false"
       :single-column="false"
       striped
+      :theme-overrides="{
+        light: {
+          tdColorHover: '#e6f7ff',
+        },
+      }"
     />
   </div>
 </template>
