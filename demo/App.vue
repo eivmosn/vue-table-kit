@@ -16,6 +16,7 @@ import RowDragPage from './pages/RowDrag.vue'
 import ScrollToPage from './pages/ScrollTo.vue'
 import SelectionMultiplePage from './pages/SelectionMultiple.vue'
 import SelectionSinglePage from './pages/SelectionSingle.vue'
+import ShowLine from './pages/ShowLine.vue'
 import SpanPage from './pages/Span.vue'
 import SummaryPage from './pages/Summary.vue'
 import ThemeOverridePage from './pages/ThemeOverride.vue'
@@ -38,6 +39,7 @@ const routes = [
   { path: '/auto-scroll', label: '自动滚动', component: AutoScrollPage },
   { path: '/big-data', label: '大数据表格', component: BigDataPage },
   { path: '/flex-height', label: '自适应高度', component: FlexHeight },
+  { path: '/show-line', label: '延伸线', component: ShowLine },
   { path: '/min-height', label: '最小高度', component: MinHeightPage },
   { path: '/row-drag', label: '行拖拽', component: RowDragPage },
   { path: '/scroll-to', label: 'scrollTo 方法', component: ScrollToPage },
