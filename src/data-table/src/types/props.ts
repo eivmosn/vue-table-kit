@@ -123,7 +123,6 @@ export const dataTableProps = {
     default: true
   },
   singleColumn: Boolean,
-  remote: Boolean,
   defaultExpandedRowKeys: {
     type: Array as PropType<RowKey[]>,
     default: []

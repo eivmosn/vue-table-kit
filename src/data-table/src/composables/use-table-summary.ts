@@ -9,7 +9,7 @@ import { computed } from 'vue'
 
 interface UseTableSummaryOptions {
   tableDataRef: Ref<InternalRowData[]>
-  paginatedDataRef: Ref<TmNode[]>
+  dataNodesRef: Ref<TmNode[]>
   summaryRef: Ref<CreateSummary | undefined>
 }
 
@@ -18,9 +18,9 @@ export function createEmptySummaryRows(): SummaryRows {
 }
 
 /**
- * 递归展开当前分页树节点，汇总时包含尚未展开的子节点。
+ * 递归展开当前数据集的树节点，汇总时包含尚未展开的子节点。
  *
- * @param nodes - 当前分页中的树节点
+ * @param nodes - 当前数据集中的树节点
  * @returns 按树形顺序展开后的全部行数据
  */
 function flattenSummaryData(nodes: TmNode[]): InternalRowData[] {
@@ -48,7 +48,7 @@ function flattenSummaryData(nodes: TmNode[]): InternalRowData[] {
  *
  * @param summary - 当前 summary 生成函数
  * @param tableData - 当前表格数据（当前数据集中的根节点）
- * @param treeNodes - 当前表格过滤排序后的树节点
+ * @param treeNodes - 当前表格数据对应的树节点
  * @returns 按位置分组后的汇总数据
  */
 function resolveSummaryRows(
@@ -83,7 +83,7 @@ function resolveSummaryRows(
 /**
  * 创建只在数据或 summary 配置变化时重新计算的汇总行。
  *
- * @param options - summary、分页数据和树节点引用
+ * @param options - summary、当前数据和树节点引用
  * @returns 规范化后的响应式汇总行
  */
 export function useTableSummary(
@@ -97,7 +97,7 @@ export function useTableSummary(
     return resolveSummaryRows(
       summary,
       options.tableDataRef.value,
-      options.paginatedDataRef.value
+      options.dataNodesRef.value
     )
   })
 }

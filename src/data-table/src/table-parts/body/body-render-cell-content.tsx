@@ -35,7 +35,6 @@ export interface BodyCellContentContext {
   indentStyle: CSSProperties | undefined
   loadingKeySet: Set<RowKey>
   handleUpdateExpanded: ReturnType<typeof useBodyExpand>['handleUpdateExpanded']
-  currentPage: number
   handleCheckboxUpdateChecked: ReturnType<typeof useBodySelection>['handleCheckboxUpdateChecked']
   handleRadioUpdateChecked: ReturnType<typeof useBodySelection>['handleRadioUpdateChecked']
   renderIndexCell: ReturnType<typeof useRowDrag>['renderIndexCell']
@@ -61,7 +60,7 @@ export interface BodyCellContentContext {
  * @returns 单元格内容 VNode
  */
 export function renderBodyCellContent(context: BodyCellContentContext): VNodeChild {
-  const { column, cellIsSummary, cellRowData, cellRowKey, cellTmNode, cellExpanded, colIndex, mergedClsPrefix, treeLevel, indentStyle, loadingKeySet, handleUpdateExpanded, currentPage, handleCheckboxUpdateChecked, handleRadioUpdateChecked, renderIndexCell, rowDragEnabled, visibleRowNumberMap, isEditingCell, registerFocusEl, isTreeCell, cellActualRowIndex } = context
+  const { column, cellIsSummary, cellRowData, cellRowKey, cellTmNode, cellExpanded, colIndex, mergedClsPrefix, treeLevel, indentStyle, loadingKeySet, handleUpdateExpanded, handleCheckboxUpdateChecked, handleRadioUpdateChecked, renderIndexCell, rowDragEnabled, visibleRowNumberMap, isEditingCell, registerFocusEl, isTreeCell, cellActualRowIndex } = context
   return isTreeCell ? (
     <div
       class={[
@@ -120,7 +119,6 @@ export function renderBodyCellContent(context: BodyCellContentContext): VNodeChi
     !cellIsSummary ? (
       column.multiple === false ? (
         <RenderSafeRadio
-          key={currentPage}
           rowKey={cellRowKey}
           disabled={cellTmNode.disabled}
           onUpdateChecked={() => {
@@ -129,7 +127,6 @@ export function renderBodyCellContent(context: BodyCellContentContext): VNodeChi
         />
       ) : (
         <RenderSafeCheckbox
-          key={currentPage}
           rowKey={cellRowKey}
           disabled={cellTmNode.disabled}
           onUpdateChecked={(checked: boolean, e) => {

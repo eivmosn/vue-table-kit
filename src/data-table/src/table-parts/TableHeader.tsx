@@ -58,7 +58,6 @@ export default defineComponent({
       headerHeightRef,
       showLineKeysSetRef
     } = inject(dataTableLayoutKey)!
-    const { mergedCurrentPageRef } = inject(dataTableDataKey)!
     const {
       allRowsCheckedRef,
       someRowsCheckedRef,
@@ -101,7 +100,6 @@ export default defineComponent({
       scrollX: scrollXRef,
       fixedColumnLeftMap: fixedColumnLeftMapRef,
       fixedColumnRightMap: fixedColumnRightMapRef,
-      currentPage: mergedCurrentPageRef,
       allRowsChecked: allRowsCheckedRef,
       someRowsChecked: someRowsCheckedRef,
       rows: rowsRef,
@@ -129,7 +127,6 @@ export default defineComponent({
       mergedTheme,
       fixedColumnLeftMap,
       fixedColumnRightMap,
-      currentPage,
       allRowsChecked,
       someRowsChecked,
       rows,
@@ -202,7 +199,6 @@ export default defineComponent({
               <>
                 <Checkbox
                   theme={mergedTheme.peers.Checkbox}
-                  key={currentPage}
                   privateInsideTable
                   checked={allRowsChecked}
                   indeterminate={someRowsChecked}

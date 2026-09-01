@@ -6,7 +6,7 @@ import type {
   VirtualListScrollTo,
   VirtualListScrollToOptions
 } from '../virtualization'
-import type { InternalRowData, RowData, RowKey } from './basic'
+import type { RowData, RowKey } from './basic'
 
 export type DataTableOnLoad = (node: RowData) => Promise<void>
 
@@ -49,5 +49,4 @@ export interface MainTableSummaryRef {
 export interface DataTableInst {
   scrollTo: DataTableScrollTo
   syncRowHeight: (rowKey: RowKey) => void
-  getCurrentPageData: () => InternalRowData[]
 }

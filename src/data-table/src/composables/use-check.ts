@@ -15,11 +15,11 @@ export function useCheck(
   props: DataTableSetupProps,
   data: {
     selectionColumnRef: ComputedRef<TableSelectionColumn | null>
-    paginatedDataRef: ComputedRef<TmNode[]>
+    dataNodesRef: ComputedRef<TmNode[]>
     treeMateRef: ComputedRef<TreeMate<InternalRowData>>
   }
 ) {
-  const { paginatedDataRef, treeMateRef, selectionColumnRef } = data
+  const { dataNodesRef, treeMateRef, selectionColumnRef } = data
   const uncontrolledCheckedRowKeysRef = ref(props.defaultCheckedRowKeys)
   const mergedCheckState = computed(() => {
     const { checkedRowKeys } = props
@@ -51,38 +51,38 @@ export function useCheck(
   const mergedInderminateRowKeySetRef = computed(() => {
     return new Set(mergedInderminateRowKeysRef.value)
   })
-  const countOfCurrentPageCheckedRowsRef = computed(() => {
+  const countOfCurrentDataCheckedRowsRef = computed(() => {
     const { value: mergedCheckedRowKeySet } = mergedCheckedRowKeySetRef
-    return paginatedDataRef.value.reduce((total, tmNode) => {
+    return dataNodesRef.value.reduce((total, tmNode) => {
       const { key, disabled } = tmNode
       return total + (!disabled && mergedCheckedRowKeySet.has(key) ? 1 : 0)
     }, 0)
   })
-  const countOfCurrentPageDisabledRowsRef = computed(() => {
-    return paginatedDataRef.value.filter(item => item.disabled).length
+  const countOfCurrentDataDisabledRowsRef = computed(() => {
+    return dataNodesRef.value.filter(item => item.disabled).length
   })
   const someRowsCheckedRef = computed(() => {
-    const { length } = paginatedDataRef.value
+    const { length } = dataNodesRef.value
     const { value: mergedInderminateRowKeySet } = mergedInderminateRowKeySetRef
     return (
-      (countOfCurrentPageCheckedRowsRef.value > 0
-        && countOfCurrentPageCheckedRowsRef.value
-        < length - countOfCurrentPageDisabledRowsRef.value)
-      || paginatedDataRef.value.some(rowData =>
+      (countOfCurrentDataCheckedRowsRef.value > 0
+        && countOfCurrentDataCheckedRowsRef.value
+        < length - countOfCurrentDataDisabledRowsRef.value)
+      || dataNodesRef.value.some(rowData =>
         mergedInderminateRowKeySet.has(rowData.key)
       )
     )
   })
   const allRowsCheckedRef = computed(() => {
-    const { length } = paginatedDataRef.value
+    const { length } = dataNodesRef.value
     return (
-      countOfCurrentPageCheckedRowsRef.value !== 0
-      && countOfCurrentPageCheckedRowsRef.value
-      === length - countOfCurrentPageDisabledRowsRef.value
+      countOfCurrentDataCheckedRowsRef.value !== 0
+      && countOfCurrentDataCheckedRowsRef.value
+      === length - countOfCurrentDataDisabledRowsRef.value
     )
   })
   const headerCheckboxDisabledRef = computed(() => {
-    return paginatedDataRef.value.length === 0
+    return dataNodesRef.value.length === 0
   })
   function doUpdateCheckedRowKeys(
     keys: RowKey[],
@@ -99,7 +99,10 @@ export function useCheck(
     } = treeMateRef
     keys.forEach((key) => {
       const row = getNode(key)?.rawNode
-      rows.push(row!)
+      // 受控跨页勾选时，当前数据集可能不包含其它页的 key。
+      // 回调中的 rows 只返回当前已加载的数据，避免把 undefined 泄漏给调用方。
+      if (row)
+        rows.push(row)
     })
     if (_onUpdateCheckedRowKeys) {
       call(_onUpdateCheckedRowKeys, keys, rows, { row, action })
@@ -145,15 +148,12 @@ export function useCheck(
       'uncheck'
     )
   }
-  function doCheckAll(checkWholeTable: boolean = false): void {
+  function doCheckAll(): void {
     const { value: column } = selectionColumnRef
     if (!column || props.loading)
       return
     const rowKeysToCheck: RowKey[] = []
-    ;(checkWholeTable
-      ? treeMateRef.value.treeNodes
-      : paginatedDataRef.value
-    ).forEach((tmNode) => {
+    dataNodesRef.value.forEach((tmNode) => {
       if (!tmNode.disabled) {
         rowKeysToCheck.push(tmNode.key)
       }
@@ -168,15 +168,12 @@ export function useCheck(
       'checkAll'
     )
   }
-  function doUncheckAll(checkWholeTable: boolean = false): void {
+  function doUncheckAll(): void {
     const { value: column } = selectionColumnRef
     if (!column || props.loading)
       return
     const rowKeysToUncheck: RowKey[] = []
-    ;(checkWholeTable
-      ? treeMateRef.value.treeNodes
-      : paginatedDataRef.value
-    ).forEach((tmNode) => {
+    dataNodesRef.value.forEach((tmNode) => {
       if (!tmNode.disabled) {
         rowKeysToUncheck.push(tmNode.key)
       }

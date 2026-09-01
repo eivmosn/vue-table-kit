@@ -84,8 +84,7 @@ export default defineComponent({
     } = inject(dataTableLayoutKey)!
     const {
       mergedExpandedRowKeysRef,
-      paginatedDataRef,
-      mergedCurrentPageRef,
+      dataNodesRef,
       renderExpandRef,
       hoverKeyRef,
       summaryRowsRef,
@@ -116,7 +115,7 @@ export default defineComponent({
     )
     const scrollbarInstRef = ref<ScrollbarInst | null>(null)
     const virtualListRef = ref<VirtualListInst | null>(null)
-    const emptyRef = computed(() => paginatedDataRef.value.length === 0)
+    const emptyRef = computed(() => dataNodesRef.value.length === 0)
     const shouldDisplayVirtualListRef = computed(
       () => virtualScrollRef.value && !emptyRef.value
     )
@@ -128,7 +127,7 @@ export default defineComponent({
       colsRef,
       expandableRef,
       expandedRowKeysRef: mergedExpandedRowKeysRef,
-      paginatedDataRef,
+      dataNodesRef,
       renderExpandRef,
       stripedRef,
       summaryRowsRef
@@ -165,7 +164,7 @@ export default defineComponent({
       return treeMateRef.value.getNode(key)?.rawNode
     }
     const { handleCheckboxUpdateChecked, handleRadioUpdateChecked } = useBodySelection({
-      paginatedDataRef,
+      dataNodesRef,
       getRowInfo,
       doCheck,
       doUncheck
@@ -240,7 +239,6 @@ export default defineComponent({
       spanLayout: spanLayoutRef,
       fixedColumnLeftMap: fixedColumnLeftMapRef,
       fixedColumnRightMap: fixedColumnRightMapRef,
-      currentPage: mergedCurrentPageRef,
       rowClassName: rowClassNameRef,
       renderExpand: renderExpandRef,
       mergedExpandedRowKeySet: mergedExpandedRowKeySetRef,
@@ -360,7 +358,6 @@ export default defineComponent({
               spanLayout: this.spanLayout,
               fixedColumnLeftMap: this.fixedColumnLeftMap,
               fixedColumnRightMap: this.fixedColumnRightMap,
-              currentPage: this.currentPage,
               rowClassName: this.rowClassName,
               mergedExpandedRowKeySet: this.mergedExpandedRowKeySet,
               stickyExpandedRows: this.stickyExpandedRows,

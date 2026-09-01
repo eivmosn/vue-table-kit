@@ -38,7 +38,6 @@ export interface BodyContentOptions {
   spanLayout: TableSpanLayout
   fixedColumnLeftMap: Record<ColumnKey, { start: number, end: number } | undefined>
   fixedColumnRightMap: Record<ColumnKey, { start: number, end: number } | undefined>
-  currentPage: number
   rowClassName: string | CreateRowClassName | undefined
   mergedExpandedRowKeySet: Set<RowKey>
   stickyExpandedRows: boolean
@@ -112,7 +111,6 @@ export function renderBodyContent(options: BodyContentOptions): VNodeChild {
     spanLayout,
     fixedColumnLeftMap,
     fixedColumnRightMap,
-    currentPage,
     rowClassName,
     mergedExpandedRowKeySet,
     stickyExpandedRows,
@@ -218,7 +216,6 @@ export function renderBodyContent(options: BodyContentOptions): VNodeChild {
     loadingKeySet,
     handleUpdateExpanded,
     registerFocusEl,
-    currentPage,
     handleCheckboxUpdateChecked,
     handleRadioUpdateChecked,
     renderIndexCell,

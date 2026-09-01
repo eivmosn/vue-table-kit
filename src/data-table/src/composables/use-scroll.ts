@@ -15,7 +15,6 @@ export function useScroll(
   props: DataTableSetupProps,
   {
     mainTableInstRef,
-    mergedCurrentPageRef,
     bodyWidthRef,
     maxHeightRef,
     mergedTableLayoutRef,
@@ -27,7 +26,6 @@ export function useScroll(
     maxHeightRef: Ref<string | number | undefined>
     bodyWidthRef: Ref<null | number>
     mainTableInstRef: Ref<MainTableRef | null>
-    mergedCurrentPageRef: ComputedRef<number>
     mergedTableLayoutRef: Ref<'auto' | 'fixed'>
     scrollXRef: ComputedRef<string | number | undefined>
     getResizableWidth: (key: ColumnKey) => number | undefined
@@ -243,14 +241,6 @@ export function useScroll(
       summary
     }
   }
-  function scrollMainTableBodyToTop(): void {
-    const { body } = getScrollElements()
-    if (body) {
-      body.scrollTop = 0
-      syncBodyVerticalScrollState(body)
-    }
-  }
-
   /**
    * 根据纵向滚动指标同步表格是否已滚动到底部。
    *
@@ -353,9 +343,6 @@ export function useScroll(
     })
     syncScrollState()
   }
-  watch(mergedCurrentPageRef, () => {
-    scrollMainTableBodyToTop()
-  })
   return {
     styleScrollXRef,
     fixedColumnLeftMapRef,

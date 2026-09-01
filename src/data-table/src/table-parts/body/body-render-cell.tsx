@@ -61,7 +61,6 @@ export interface BodyCellRenderContext {
   loadingKeySet: Set<RowKey>
   handleUpdateExpanded: ReturnType<typeof useBodyExpand>['handleUpdateExpanded']
   registerFocusEl: DataTableEditInjection['registerFocusEl']
-  currentPage: number
   handleCheckboxUpdateChecked: ReturnType<typeof useBodySelection>['handleCheckboxUpdateChecked']
   handleRadioUpdateChecked: ReturnType<typeof useBodySelection>['handleRadioUpdateChecked']
   renderIndexCell: ReturnType<typeof useRowDrag>['renderIndexCell']
@@ -124,7 +123,6 @@ export function renderBodyCells(context: BodyCellRenderContext): VNodeChild[] {
     loadingKeySet,
     handleUpdateExpanded,
     registerFocusEl,
-    currentPage,
     handleCheckboxUpdateChecked,
     handleRadioUpdateChecked,
     renderIndexCell,
@@ -396,7 +394,6 @@ export function renderBodyCells(context: BodyCellRenderContext): VNodeChild[] {
           renderCell: context.renderCell,
           dataTableSlots: context.dataTableSlots,
           registerFocusEl,
-          currentPage,
           handleCheckboxUpdateChecked,
           handleRadioUpdateChecked,
           renderIndexCell,

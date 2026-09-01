@@ -84,12 +84,10 @@ export interface DataTableLayoutInjection {
   showLineKeysSetRef: Ref<ReadonlySet<ColumnKey>>
 }
 
-/** 数据与树：分页数据、树节点、展开/懒加载状态与数据更新方法。 */
+/** 数据与树：当前数据集、树节点、展开/懒加载状态与数据更新方法。 */
 export interface DataTableDataInjection {
-  paginatedDataRef: Ref<TmNode[]>
-  rawPaginatedDataRef: Ref<InternalRowData[]>
+  dataNodesRef: Ref<TmNode[]>
   treeMateRef: Ref<TreeMate<InternalRowData, InternalRowData, InternalRowData>>
-  mergedCurrentPageRef: Ref<number>
   hoverKeyRef: Ref<RowKey | null>
   expandableRef: Ref<Expandable | undefined>
   mergedExpandedRowKeysRef: Ref<RowKey[]>
@@ -111,8 +109,8 @@ export interface DataTableCheckInjection {
   someRowsCheckedRef: Ref<boolean>
   allRowsCheckedRef: Ref<boolean>
   headerCheckboxDisabledRef: Ref<boolean>
-  doCheckAll: (checkWholeTable?: boolean) => void
-  doUncheckAll: (checkWholeTable?: boolean) => void
+  doCheckAll: () => void
+  doUncheckAll: () => void
   doCheck: (
     rowKey: RowKey | RowKey[],
     single: boolean,

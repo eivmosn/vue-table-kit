@@ -115,11 +115,8 @@ export function useTableData(props: DataTableSetupProps) {
     }
     return firstContentfulColIndex ?? 0
   })
-  const currentPageRef = computed(() => 1)
-  const paginatedDataRef = computed(() => treeMateRef.value.treeNodes)
-  const rawPaginatedDataRef = computed(() => (
-    paginatedDataRef.value.map(node => node.rawNode)
-  ))
+  // 表格只处理调用方传入的当前数据集，分页由调用方自行完成。
+  const dataNodesRef = computed(() => treeMateRef.value.treeNodes)
   function onUnstableColumnResize(
     resizedWidth: number,
     limitedWidth: number,
@@ -135,9 +132,7 @@ export function useTableData(props: DataTableSetupProps) {
   }
   return {
     treeMateRef,
-    mergedCurrentPageRef: currentPageRef,
-    paginatedDataRef,
-    rawPaginatedDataRef,
+    dataNodesRef,
     hoverKeyRef: ref<RowKey | null>(null),
     selectionColumnRef,
     childTriggerColIndexRef,

@@ -39,7 +39,7 @@ interface UseBodyDataOptions {
   colsRef: Ref<ColItem[]>
   expandableRef: Ref<Expandable | undefined>
   expandedRowKeysRef: Ref<RowKey[]>
-  paginatedDataRef: Ref<TmNode[]>
+  dataNodesRef: Ref<TmNode[]>
   renderExpandRef: Ref<RenderExpand | undefined>
   stripedRef: Ref<boolean>
   summaryRowsRef: Ref<SummaryRows>
@@ -48,7 +48,6 @@ interface UseBodyDataOptions {
 export interface BodyDataInfo {
   displayedData: RowRenderInfo[]
   hasChildren: boolean
-  paginatedData: NormalRowRenderInfo[]
   rowDragEnabled: boolean
   visibleRowNumberMap: Map<RowKey, number>
 }
@@ -107,26 +106,26 @@ export function useBodyData(
 ): ComputedRef<BodyDataInfo> {
   // The root list and its striping do not change when only expanded keys do.
   // Reuse this 30k-entry projection across expand/collapse renders.
-  let cachedPaginatedNodes: TmNode[] | undefined
+  let cachedDataNodes: TmNode[] | undefined
   let cachedStriped: boolean | undefined
-  let cachedPaginatedData: NormalRowRenderInfo[] | undefined
+  let cachedDataRows: NormalRowRenderInfo[] | undefined
   let cachedHasChildren = false
 
   return computed(() => {
-    const paginatedNodes = options.paginatedDataRef.value
+    const dataNodes = options.dataNodesRef.value
     const striped = options.stripedRef.value
     let hasChildren = false
-    let paginatedData: NormalRowRenderInfo[]
+    let dataRows: NormalRowRenderInfo[]
     if (
-      paginatedNodes === cachedPaginatedNodes
+      dataNodes === cachedDataNodes
       && striped === cachedStriped
-      && cachedPaginatedData !== undefined
+      && cachedDataRows !== undefined
     ) {
-      paginatedData = cachedPaginatedData
+      dataRows = cachedDataRows
       hasChildren = cachedHasChildren
     }
     else {
-      paginatedData = paginatedNodes.map((tmNode, index) => {
+      dataRows = dataNodes.map((tmNode, index) => {
         if (!tmNode.isLeaf)
           hasChildren = true
         return {
@@ -136,15 +135,15 @@ export function useBodyData(
           index
         }
       })
-      cachedPaginatedNodes = paginatedNodes
+      cachedDataNodes = dataNodes
       cachedStriped = striped
-      cachedPaginatedData = paginatedData
+      cachedDataRows = dataRows
       cachedHasChildren = hasChildren
     }
     const expandedRowKeySet = new Set(options.expandedRowKeysRef.value)
     const flattenedTreeData = hasChildren
-      ? flattenRows(paginatedData, expandedRowKeySet)
-      : paginatedData
+      ? flattenRows(dataRows, expandedRowKeySet)
+      : dataRows
     const needsVisibleRowNumber = options.colsRef.value.some(
       ({ column }) => column.type === 'index'
     )
@@ -205,7 +204,6 @@ export function useBodyData(
     return {
       displayedData,
       hasChildren,
-      paginatedData,
       rowDragEnabled: options.colsRef.value.some(
         ({ column }) => column.type === 'index' && !!column.draggable
       ),

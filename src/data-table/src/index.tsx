@@ -71,20 +71,18 @@ export default defineComponent({
 
     const {
       treeMateRef,
-      mergedCurrentPageRef,
-      paginatedDataRef,
-      rawPaginatedDataRef,
+      dataNodesRef,
       selectionColumnRef,
       hoverKeyRef,
       childTriggerColIndexRef,
       onUnstableColumnResize
     } = useTableData(props)
 
-    const mergedEmptyRef = computed(() => paginatedDataRef.value.length === 0)
+    const mergedEmptyRef = computed(() => dataNodesRef.value.length === 0)
     const summaryRef = toRef(props, 'summary')
     const summaryRowsRef = useTableSummary({
       tableDataRef: toRef(props, 'data'),
-      paginatedDataRef,
+      dataNodesRef,
       summaryRef
     })
 
@@ -113,7 +111,7 @@ export default defineComponent({
     } = useCheck(props, {
       selectionColumnRef,
       treeMateRef,
-      paginatedDataRef
+      dataNodesRef
     })
     const {
       stickyExpandedRowsRef,
@@ -211,7 +209,6 @@ export default defineComponent({
     } = useScroll(props, {
       bodyWidthRef,
       mainTableInstRef,
-      mergedCurrentPageRef,
       maxHeightRef,
       mergedTableLayoutRef,
       scrollXRef: mergedScrollXRef,
@@ -292,15 +289,13 @@ export default defineComponent({
       renderExpandIconRef: toRef(props, 'renderExpandIcon'),
       loadingKeySetRef: ref(new Set<RowKey>()),
       hoverKeyRef,
-      paginatedDataRef,
-      mergedCurrentPageRef,
+      dataNodesRef,
       loadingRef: toRef(props, 'loading'),
       mergedExpandedRowKeysRef,
       expandableRef,
       stickyExpandedRowsRef,
       renderExpandRef,
       summaryRowsRef,
-      rawPaginatedDataRef,
       onLoadRef: toRef(props, 'onLoad'),
       doUpdateData,
       doUpdateExpandedRowKeys
@@ -345,9 +340,6 @@ export default defineComponent({
       syncRowHeight: (rowKey) => {
         mainTableInstRef.value?.syncRowHeight(rowKey)
       },
-      getCurrentPageData: () => {
-        return rawPaginatedDataRef.value
-      }
     }
     const cssVarsRef = computed(() => {
       const theme = themeRef.value
@@ -409,7 +401,6 @@ export default defineComponent({
       mainTableInstRef,
       mergedClsPrefix: mergedClsPrefixRef,
       mergedTheme: themeRef,
-      paginatedData: paginatedDataRef,
       mergedBordered: mergedBorderedRef,
       mergedBottomBordered: mergedBottomBorderedRef,
       cssVars: cssVarsRef,

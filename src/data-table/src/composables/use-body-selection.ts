@@ -4,7 +4,7 @@ import { warn } from '../../../_utils'
 
 /** 正文选择逻辑的依赖。 */
 export interface BodySelectionOptions {
-  paginatedDataRef: Ref<Array<{ key: RowKey, disabled?: boolean }>>
+  dataNodesRef: Ref<Array<{ key: RowKey, disabled?: boolean }>>
   getRowInfo: (key: RowKey) => RowData | undefined
   doCheck: (key: RowKey | RowKey[], single: boolean, row: RowData) => void
   doUncheck: (key: RowKey | RowKey[], row: RowData) => void
@@ -31,12 +31,12 @@ export function useBodySelection(options: BodySelectionOptions) {
       return
     }
     if (shiftKey) {
-      const lastIndex = options.paginatedDataRef.value.findIndex(item => item.key === lastSelectedKey)
+      const lastIndex = options.dataNodesRef.value.findIndex(item => item.key === lastSelectedKey)
       if (lastIndex !== -1) {
-        const currentIndex = options.paginatedDataRef.value.findIndex(item => item.key === tmNode.key)
+        const currentIndex = options.dataNodesRef.value.findIndex(item => item.key === tmNode.key)
         const start = Math.min(lastIndex, currentIndex)
         const end = Math.max(lastIndex, currentIndex)
-        const rowKeys = options.paginatedDataRef.value.slice(start, end + 1).filter(item => !item.disabled).map(item => item.key)
+        const rowKeys = options.dataNodesRef.value.slice(start, end + 1).filter(item => !item.disabled).map(item => item.key)
         checked ? options.doCheck(rowKeys, false, rowInfo) : options.doUncheck(rowKeys, rowInfo)
         lastSelectedKey = tmNode.key
         return
