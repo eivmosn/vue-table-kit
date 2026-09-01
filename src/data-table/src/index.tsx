@@ -27,6 +27,7 @@ import { namespace } from '../../_utils/cssr'
 import { dataTableDark, dataTableLight } from '../styles'
 import { useAutoVirtualScroll } from './composables/use-auto-virtual-scroll'
 import { useCheck } from './composables/use-check'
+import { useCrossHover } from './composables/use-cross-hover'
 import { useExpand } from './composables/use-expand'
 import { useGroupHeader } from './composables/use-group-header'
 import { useResizable } from './composables/use-resizable'
@@ -134,6 +135,11 @@ export default defineComponent({
 
     // 点击表格外部取消编辑（用 evtd clickoutside，避免 document click 时序问题）
     const selfElRef = ref<HTMLElement | null>(null)
+    useCrossHover({
+      containerRef: selfElRef,
+      enabled: toRef(props, 'crossHover'),
+      clsPrefix: namespace
+    })
     function handleClickOutside(): void {
       cancelEdit()
     }
@@ -365,6 +371,8 @@ export default defineComponent({
           loadingSize,
           opacityLoading,
           tdColorStriped,
+          tdColorHoverColumn,
+          tdColorHoverCross,
           fontSize,
           thPadding,
           tdPadding
@@ -382,6 +390,8 @@ export default defineComponent({
         '--i-th-color-hover': thColorHover,
         '--i-td-color': tdColor,
         '--i-td-color-hover': tdColorHover,
+        '--i-td-color-hover-column': tdColorHoverColumn,
+        '--i-td-color-hover-cross': tdColorHoverCross,
         '--i-th-text-color': thTextColor,
         '--i-td-text-color': tdTextColor,
         '--i-th-font-weight': thFontWeight,

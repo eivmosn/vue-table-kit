@@ -136,6 +136,11 @@ export const dataTableCellStyles: CNode[] = [
       c('&:hover', 'background-color: var(--i-merged-td-color-hover);', [
         c('>', [
           cB('data-table-td', 'background-color: var(--i-merged-td-color-hover);')
+        ]),
+        c('>', [
+          cB('data-table-td', '', [
+            cM('hover-column', 'background-color: var(--i-merged-td-color-hover-cross);')
+          ])
         ])
       ])
     ]),
@@ -188,6 +193,9 @@ export const dataTableCellStyles: CNode[] = [
     cM('hover', `
         background-color: var(--i-merged-th-color-hover);
       `),
+    cM('hover-column', `
+        background-color: var(--i-merged-td-color-hover-column);
+      `),
     columnResizeButtonStyle
   ]),
   cB('data-table-td', `
@@ -206,6 +214,9 @@ export const dataTableCellStyles: CNode[] = [
         border-color .3s var(--i-bezier),
         color .3s var(--i-bezier);
     `, [
+    cM('hover-column', `
+        background-color: var(--i-merged-td-color-hover-column);
+      `),
     cM('expand', [
       cB('data-table-expand-trigger', `
           margin-right: 0;

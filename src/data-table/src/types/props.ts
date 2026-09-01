@@ -107,6 +107,8 @@ export const dataTableProps = {
     default: undefined
   },
   striped: Boolean,
+  /** 开启后高亮鼠标所在单元格的整列（默认关闭）。 */
+  crossHover: Boolean,
   defaultCheckedRowKeys: {
     type: Array as PropType<RowKey[]>,
     default: () => []

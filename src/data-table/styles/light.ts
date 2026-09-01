@@ -15,6 +15,8 @@ export function self() {
     fontSize: '14px',
     borderColor: '#efeff5',
     tdColorHover: '#f7f7fa',
+    tdColorHoverColumn: '#eef8ff',
+    tdColorHoverCross: '#d9f0ff',
     tdColorStriped: '#fafafc',
     thColor: '#fafafc',
     thColorHover: '#f3f3f7',

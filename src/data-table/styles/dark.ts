@@ -17,6 +17,8 @@ const dataTableDark: DataTableTheme = {
       ...self(),
       borderColor: '#2d2d30',
       tdColorHover: '#26262a',
+      tdColorHoverColumn: '#202a33',
+      tdColorHoverCross: '#263d4d',
       tdColorStriped: '#242427',
       thColor: '#26262a',
       thColorHover: '#333337',

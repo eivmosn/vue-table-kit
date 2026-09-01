@@ -17,6 +17,8 @@ import { dataTableTableStyles } from './table.cssr'
 // --i-th-color-hover
 // --i-td-color
 // --i-td-color-hover
+// --i-td-color-hover-column
+// --i-td-color-hover-cross
 // --i-th-text-color
 // --i-td-text-color
 // --i-th-font-weight
@@ -39,6 +41,8 @@ export default c([
     --i-merged-border-color: var(--i-border-color);
     --i-merged-th-color-hover: var(--i-th-color-hover);
     --i-merged-td-color-hover: var(--i-td-color-hover);
+    --i-merged-td-color-hover-column: var(--i-td-color-hover-column, var(--i-td-color-hover));
+    --i-merged-td-color-hover-cross: var(--i-td-color-hover-cross, var(--i-merged-td-color-hover-column));
     --i-merged-td-color-striped: var(--i-td-color-striped);
   `, [
     ...rowDragTableStyles,
