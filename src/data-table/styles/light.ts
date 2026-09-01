@@ -13,7 +13,7 @@ export function self() {
     lineHeight: '1.6',
     borderRadius: '3px',
     fontSize: '14px',
-    borderColor: '#efeff5',
+    borderColor: '#E2E4EB',
     tdColorHover: '#f7f7fa',
     tdColorHoverColumn: '#eef8ff',
     tdColorHoverCross: '#d9f0ff',
