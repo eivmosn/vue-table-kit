@@ -140,7 +140,6 @@ export const dataTableTableStyles: CNode[] = [
       font-variant-numeric: tabular-nums;
       width: 100%;
       word-break: break-word;
-      transition: background-color .3s var(--i-bezier);
       border-collapse: separate;
       border-spacing: 0;
       background-color: var(--i-merged-td-color);

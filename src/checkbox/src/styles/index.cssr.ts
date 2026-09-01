@@ -153,7 +153,6 @@ export default c([
       box-sizing: border-box;
       border-radius: var(--i-border-radius);
       background-color: var(--i-color);
-      transition: background-color 0.3s var(--i-bezier);
     `, [
       cE('border', `
         transition:

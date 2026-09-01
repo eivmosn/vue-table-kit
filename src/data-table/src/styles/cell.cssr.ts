@@ -107,7 +107,6 @@ export const dataTableCellStyles: CNode[] = [
     ])
   ]),
   cB('data-table-thead', `
-      transition: background-color .3s var(--i-bezier);
       background-color: var(--i-merged-th-color);
     `),
   cB('data-table-tfoot', `
@@ -117,7 +116,6 @@ export const dataTableCellStyles: CNode[] = [
       position: relative;
       box-sizing: border-box;
       background-clip: padding-box;
-      transition: background-color .3s var(--i-bezier);
     `, [
     cB('data-table-expand', `
         position: sticky;
@@ -156,8 +154,7 @@ export const dataTableCellStyles: CNode[] = [
       color: var(--i-th-text-color);
       transition:
         border-color .3s var(--i-bezier),
-        color .3s var(--i-bezier),
-        background-color .3s var(--i-bezier);
+        color .3s var(--i-bezier);
       font-weight: var(--i-th-font-weight);
     `, [
     fixedColumnStyle,
@@ -210,7 +207,6 @@ export const dataTableCellStyles: CNode[] = [
       box-shadow: inset 0 -1px var(--i-merged-border-color);
       transition:
         box-shadow .3s var(--i-bezier),
-        background-color .3s var(--i-bezier),
         border-color .3s var(--i-bezier),
         color .3s var(--i-bezier);
     `, [

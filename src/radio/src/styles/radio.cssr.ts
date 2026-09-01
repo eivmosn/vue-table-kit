@@ -55,7 +55,6 @@ export default cB('radio', `
     box-shadow: var(--i-box-shadow);
     border-radius: 50%;
     transition:
-      background-color .3s var(--i-bezier),
       box-shadow .3s var(--i-bezier);
   `, [
     c('&::before', `
@@ -71,7 +70,6 @@ export default cB('radio', `
       background: var(--i-dot-color-active);
       transition:
         opacity .3s var(--i-bezier),
-        background-color .3s var(--i-bezier),
         transform .3s var(--i-bezier);
     `),
     cM('checked', {

@@ -11,7 +11,6 @@ export const columnResizeButtonStyle = cB('data-table-resize-button', `
   cursor: col-resize;
   user-select: none;
   transition:
-    background-color .3s var(--i-bezier),
     opacity .15s var(--i-bezier);
   z-index: 2;
 `, [
