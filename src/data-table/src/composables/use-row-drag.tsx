@@ -96,6 +96,10 @@ export function useRowDrag(options: UseRowDragOptions): {
   let placement: RowDropPlacement | null = null
   let pointerClientX: number | null = null
   let pointerClientY: number | null = null
+  let activePointerId: number | null = null
+  let dragFrameId: number | null = null
+  let pendingClientX: number | null = null
+  let pendingClientY: number | null = null
 
   /**
    * 在表体更新前清理旧行映射，由本次渲染的可见行重新建立索引。
@@ -228,13 +232,21 @@ export function useRowDrag(options: UseRowDragOptions): {
   function clearMoveState(): void {
     autoScroll.stop()
     if (typeof window !== 'undefined') {
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('mouseup', handleMouseUp)
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', handlePointerUp)
+      window.removeEventListener('pointercancel', handlePointerCancel)
+    }
+    if (dragFrameId !== null) {
+      cancelAnimationFrame(dragFrameId)
+      dragFrameId = null
     }
     sourceRowRef.value = null
     clearDropTarget()
     pointerClientX = null
     pointerClientY = null
+    pendingClientX = null
+    pendingClientY = null
+    activePointerId = null
     previewElement?.remove()
     previewElement = null
     indicatorElement?.remove()
@@ -251,27 +263,51 @@ export function useRowDrag(options: UseRowDragOptions): {
    *
    * @param event - 原生鼠标移动事件
    */
-  function handleMouseMove(event: MouseEvent): void {
-    if (!sourceRowRef.value)
+  function processPointerMove(): void {
+    dragFrameId = null
+    if (!sourceRowRef.value || pendingClientX === null || pendingClientY === null)
       return
-    event.preventDefault()
-    pointerClientX = event.clientX
-    pointerClientY = event.clientY
+    pointerClientX = pendingClientX
+    pointerClientY = pendingClientY
     updateRowDragPreview(
       previewElement,
-      event.clientX,
-      event.clientY,
+      pendingClientX,
+      pendingClientY,
       dragPreviewBounds
     )
     refreshDropTarget()
     autoScroll.start()
   }
 
+  /** 合并高频触摸/鼠标移动，每帧最多执行一次布局读取和落点计算。 */
+  function handlePointerMove(event: PointerEvent): void {
+    if (!sourceRowRef.value || event.pointerId !== activePointerId)
+      return
+    event.preventDefault()
+    pendingClientX = event.clientX
+    pendingClientY = event.clientY
+    if (dragFrameId === null)
+      dragFrameId = requestAnimationFrame(processPointerMove)
+  }
+
   /**
    * 响应全局鼠标松开并提交当前行移动结果。
    */
-  function handleMouseUp(): void {
+  function handlePointerUp(event: PointerEvent): void {
+    if (activePointerId !== null && event.pointerId !== activePointerId)
+      return
+    if (dragFrameId !== null) {
+      cancelAnimationFrame(dragFrameId)
+      dragFrameId = null
+      processPointerMove()
+    }
     commitRowMove()
+    clearMoveState()
+  }
+
+  function handlePointerCancel(event: PointerEvent): void {
+    if (activePointerId !== null && event.pointerId !== activePointerId)
+      return
     clearMoveState()
   }
 
@@ -281,11 +317,11 @@ export function useRowDrag(options: UseRowDragOptions): {
    * @param event - 原生鼠标按下事件
    * @param renderOptions - 当前序号单元格及树路径信息
    */
-  function handleMouseDown(
-    event: MouseEvent,
+  function handlePointerDown(
+    event: PointerEvent,
     renderOptions: RenderIndexCellOptions
   ): void {
-    if (event.button !== 0 || typeof window === 'undefined')
+    if (!event.isPrimary || event.button !== 0 || typeof window === 'undefined')
       return
     event.preventDefault()
     clearMoveState()
@@ -300,6 +336,8 @@ export function useRowDrag(options: UseRowDragOptions): {
     pointerClientX = event.clientX
     pointerClientY = event.clientY
     const sourceElement = event.currentTarget as HTMLElement
+    activePointerId = event.pointerId
+    sourceElement.setPointerCapture?.(event.pointerId)
     const dragBoundaryElement = sourceElement.closest<HTMLElement>(
       `.${options.clsPrefixRef.value}-data-table`
     )
@@ -333,8 +371,9 @@ export function useRowDrag(options: UseRowDragOptions): {
       event.clientY,
       dragPreviewBounds
     )
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('mouseup', handleMouseUp)
+    window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointerup', handlePointerUp)
+    window.addEventListener('pointercancel', handlePointerCancel)
   }
 
   /**
@@ -382,9 +421,9 @@ export function useRowDrag(options: UseRowDragOptions): {
           draggable && `${clsPrefix}-data-table-index--draggable`
         ]}
         aria-label={draggable ? `移动第 ${index} 行` : undefined}
-        onMousedown={
+        onPointerdown={
           draggable
-            ? event => handleMouseDown(event, renderOptions)
+            ? event => handlePointerDown(event, renderOptions)
             : undefined
         }
       >

@@ -27,6 +27,7 @@ export const rowDragTableStyles = [
       cM('draggable', `
         cursor: grab;
         user-select: none;
+        touch-action: none;
       `, [
         c('&:active', 'cursor: grabbing;'),
         c('&:hover', [
