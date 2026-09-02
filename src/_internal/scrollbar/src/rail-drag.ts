@@ -41,8 +41,9 @@ export function createRailDrag(context: RailDragContext) {
   let yBarPressed = false
   let memoYTop: number = 0
   let memoXLeft: number = 0
-  let memoMouseX: number = 0
-  let memoMouseY: number = 0
+  let memoPointerX: number = 0
+  let memoPointerY: number = 0
+  let activePointerId: number | null = null
   // 拖拽开始时快照的尺寸，避免 mousemove hot path 反复读 ref/computed。
   // 拖拽本身不改变尺寸，快照在 mouseup 后失效即可。
   let memoXContainerWidth: number = 0
@@ -52,27 +53,30 @@ export function createRailDrag(context: RailDragContext) {
   let memoYContentHeight: number = 0
   let memoYBarSize: number = 0
 
-  function isMouseUpAway(e: MouseEvent): boolean {
+  function isPointerUpAway(e: Event): boolean {
     return !wrapperRef.value?.contains(
       getPreciseEventTarget(e) as Node | null
     )
   }
-  function handleXScrollMouseDown(e: MouseEvent): void {
+  function handleXScrollMouseDown(e: PointerEvent): void {
     e.preventDefault()
     e.stopPropagation()
     xBarPressed = true
-    on('mousemove', window, handleXScrollMouseMove, true)
-    on('mouseup', window, handleXScrollMouseUp, true)
+    activePointerId = e.pointerId
+    ;(e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId)
+    on('pointermove', window, handleXScrollMouseMove, true)
+    on('pointerup', window, handleXScrollMouseUp, true)
+    on('pointercancel', window, handleXScrollMouseUp, true)
     memoXLeft = containerScrollLeftRef.value
-    memoMouseX = e.clientX
+    memoPointerX = e.clientX
     memoXContainerWidth = containerWidthRef.value ?? 0
     memoXContentWidth = contentWidthRef.value ?? 0
     memoXBarSize = xBarSizeRef.value
   }
-  function handleXScrollMouseMove(e: MouseEvent): void {
-    if (!xBarPressed)
+  function handleXScrollMouseMove(e: PointerEvent): void {
+    if (!xBarPressed || e.pointerId !== activePointerId)
       return
-    const dX = e.clientX - memoMouseX
+    const dX = e.clientX - memoPointerX
 
     const dScrollLeft
       = (dX * (memoXContentWidth - memoXContainerWidth))
@@ -89,33 +93,38 @@ export function createRailDrag(context: RailDragContext) {
         internalOnUpdateScrollLeft(toScrollLeft)
     }
   }
-  function handleXScrollMouseUp(e: MouseEvent): void {
+  function handleXScrollMouseUp(e: PointerEvent): void {
     e.preventDefault()
     e.stopPropagation()
-    off('mousemove', window, handleXScrollMouseMove, true)
-    off('mouseup', window, handleXScrollMouseUp, true)
+    off('pointermove', window, handleXScrollMouseMove, true)
+    off('pointerup', window, handleXScrollMouseUp, true)
+    off('pointercancel', window, handleXScrollMouseUp, true)
     xBarPressed = false
+    activePointerId = null
     afterDragSync()
-    if (isMouseUpAway(e)) {
+    if (isPointerUpAway(e)) {
       afterDragMouseUpAway()
     }
   }
-  function handleYScrollMouseDown(e: MouseEvent): void {
+  function handleYScrollMouseDown(e: PointerEvent): void {
     e.preventDefault()
     e.stopPropagation()
     yBarPressed = true
-    on('mousemove', window, handleYScrollMouseMove, true)
-    on('mouseup', window, handleYScrollMouseUp, true)
+    activePointerId = e.pointerId
+    ;(e.currentTarget as HTMLElement | null)?.setPointerCapture?.(e.pointerId)
+    on('pointermove', window, handleYScrollMouseMove, true)
+    on('pointerup', window, handleYScrollMouseUp, true)
+    on('pointercancel', window, handleYScrollMouseUp, true)
     memoYTop = containerScrollTopRef.value
-    memoMouseY = e.clientY
+    memoPointerY = e.clientY
     memoYContainerHeight = containerHeightRef.value ?? 0
     memoYContentHeight = contentHeightRef.value ?? 0
     memoYBarSize = yBarSizeRef.value
   }
-  function handleYScrollMouseMove(e: MouseEvent): void {
-    if (!yBarPressed)
+  function handleYScrollMouseMove(e: PointerEvent): void {
+    if (!yBarPressed || e.pointerId !== activePointerId)
       return
-    const dY = e.clientY - memoMouseY
+    const dY = e.clientY - memoPointerY
     const dScrollTop
       = (dY * (memoYContentHeight - memoYContainerHeight))
         / (memoYContainerHeight - memoYBarSize)
@@ -128,22 +137,26 @@ export function createRailDrag(context: RailDragContext) {
       container.scrollTop = toScrollTop
     }
   }
-  function handleYScrollMouseUp(e: MouseEvent): void {
+  function handleYScrollMouseUp(e: PointerEvent): void {
     e.preventDefault()
     e.stopPropagation()
-    off('mousemove', window, handleYScrollMouseMove, true)
-    off('mouseup', window, handleYScrollMouseUp, true)
+    off('pointermove', window, handleYScrollMouseMove, true)
+    off('pointerup', window, handleYScrollMouseUp, true)
+    off('pointercancel', window, handleYScrollMouseUp, true)
     yBarPressed = false
+    activePointerId = null
     afterDragSync()
-    if (isMouseUpAway(e)) {
+    if (isPointerUpAway(e)) {
       afterDragMouseUpAway()
     }
   }
   function disposeDragListeners(): void {
-    off('mousemove', window, handleXScrollMouseMove, true)
-    off('mouseup', window, handleXScrollMouseUp, true)
-    off('mousemove', window, handleYScrollMouseMove, true)
-    off('mouseup', window, handleYScrollMouseUp, true)
+    off('pointermove', window, handleXScrollMouseMove, true)
+    off('pointerup', window, handleXScrollMouseUp, true)
+    off('pointercancel', window, handleXScrollMouseUp, true)
+    off('pointermove', window, handleYScrollMouseMove, true)
+    off('pointerup', window, handleYScrollMouseUp, true)
+    off('pointercancel', window, handleYScrollMouseUp, true)
   }
 
   return {

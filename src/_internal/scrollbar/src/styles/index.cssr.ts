@@ -106,6 +106,7 @@ export default cB('scrollbar', `
           position: absolute;
           cursor: pointer;
           pointer-events: all;
+          touch-action: none;
           background-color: var(--i-scrollbar-color);
           transition: background-color .2s var(--i-scrollbar-bezier);
         `, [

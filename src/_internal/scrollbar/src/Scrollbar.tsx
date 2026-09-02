@@ -370,7 +370,7 @@ const Scrollbar = defineComponent({
                       height: this.yBarSizePx,
                       top: this.yBarTopPx
                     }}
-                    onMousedown={this.handleYScrollMouseDown}
+                    onPointerdown={this.handleYScrollMouseDown}
                   />
                 ) : null
             }
@@ -464,7 +464,7 @@ const Scrollbar = defineComponent({
                           width: this.xBarSizePx,
                           left: this.xBarLeftPx
                         }}
-                        onMousedown={this.handleXScrollMouseDown}
+                        onPointerdown={this.handleXScrollMouseDown}
                       />
                     ) : null
                 }
